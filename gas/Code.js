@@ -4,8 +4,11 @@ const GAS_CONFIG = {
   // Opsional: isi ID folder Google Drive tujuan; jika kosong akan otomatis memakai/membuat folder DEFAULT_FOLDER_NAME.
   DRIVE_FOLDER_ID: '',
   DEFAULT_FOLDER_NAME: 'Bukti Transfer Pendaftaran Desa - Mamuju Tengah',
+  CONTRACT_SUBFOLDER_NAME: 'Kontrak Kerja Sama (.docx)',
   MAX_FILE_SIZE_BYTES: 10 * 1024 * 1024,
   ALLOWED_MIME_TYPES: ['image/jpeg', 'image/png', 'application/pdf'],
+  DOCX_MIME_TYPE:
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   LOCK_TIMEOUT_MS: 30000,
   TIMEZONE: 'Asia/Makassar',
 };
@@ -22,7 +25,15 @@ const SHEET_HEADERS = [
   'No. HP Pendamping (Sekretaris)',
   'Nama Operator',
   'No. HP Operator',
-  'Link File Google Drive',
+  'Link Bukti Transfer (Drive)',
+  'Link Kontrak .docx (Drive)',
+  'Nomor Surat Desa',
+  'Nomor Surat Penyedia',
+  'Tanggal Perjanjian',
+  'Tempat Perjanjian',
+  'Nomor Perdes APBDes',
+  'Kode Rekening',
+  'Sumber Dana',
 ];
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -61,12 +72,16 @@ function doPost(e) {
     // Validasi akses sheet terlebih dahulu sebelum mengunggah file ke Drive.
     const sheet = getTargetSheet_();
     const fileUrl = saveTransferProofToDrive_(validatedData);
+    const contractUrl = validatedData.contractFileBytes
+      ? saveContractDocxToDrive_(validatedData)
+      : '';
     const timestamp = Utilities.formatDate(
       new Date(),
       GAS_CONFIG.TIMEZONE,
       'yyyy-MM-dd HH:mm:ss'
     );
 
+    const cd = validatedData.contractData;
     ensureSheetHeaders_(sheet);
     sheet.appendRow([
       timestamp,
@@ -81,13 +96,23 @@ function doPost(e) {
       validatedData.namaOperator,
       formatPhoneForSheet_(validatedData.hpOperator),
       fileUrl,
+      contractUrl,
+      cd.nomorDesa || '',
+      cd.nomorPenyedia || '',
+      cd.tanggalPerjanjian || '',
+      cd.tempatPerjanjian || '',
+      cd.nomorPerdes || '',
+      cd.kodeRekening || '',
+      cd.sumberDana || '',
     ]);
 
     return createJsonResponse_({
       result: 'success',
-      message: 'Data pendaftaran desa dan bukti transfer berhasil disimpan.',
+      message:
+        'Data pendaftaran desa, bukti transfer, dan kontrak berhasil disimpan.',
       timestamp: timestamp,
       fileUrl: fileUrl,
+      contractUrl: contractUrl,
     });
   } catch (error) {
     return createJsonResponse_({
@@ -181,6 +206,44 @@ function validatePayload_(payload) {
     throw new Error('Ukuran file melebihi batas maksimal 10 MB.');
   }
 
+  const rawContractData =
+    payload.contractData && typeof payload.contractData === 'object'
+      ? payload.contractData
+      : {};
+  const contractData = {
+    nomorDesa: sanitizeText_(rawContractData.nomorDesa),
+    nomorPenyedia: sanitizeText_(rawContractData.nomorPenyedia),
+    tanggalPerjanjian: sanitizeText_(rawContractData.tanggalPerjanjian),
+    tempatPerjanjian: sanitizeText_(rawContractData.tempatPerjanjian),
+    nomorPerdes: sanitizeText_(rawContractData.nomorPerdes),
+    kodeRekening: sanitizeText_(rawContractData.kodeRekening),
+    sumberDana: sanitizeText_(rawContractData.sumberDana),
+  };
+
+  let contractFileBytes = null;
+  let contractFileName = '';
+  const contractFile = payload.contractFile;
+  if (
+    contractFile &&
+    typeof contractFile === 'object' &&
+    contractFile.base64 &&
+    contractFile.name
+  ) {
+    const rawDocxBase64 = String(contractFile.base64)
+      .replace(/^data:[^;]+;base64,/i, '')
+      .trim();
+    if (rawDocxBase64) {
+      const decodedDocx = Utilities.base64Decode(rawDocxBase64);
+      if (
+        decodedDocx.length > 0 &&
+        decodedDocx.length <= GAS_CONFIG.MAX_FILE_SIZE_BYTES
+      ) {
+        contractFileBytes = decodedDocx;
+        contractFileName = String(contractFile.name);
+      }
+    }
+  }
+
   return {
     kecamatan: kecamatan,
     namaDesa: namaDesa,
@@ -195,6 +258,9 @@ function validatePayload_(payload) {
     fileBytes: decodedBytes,
     fileMimeType: normalizedMime,
     originalFileName: String(file.name),
+    contractData: contractData,
+    contractFileBytes: contractFileBytes,
+    contractFileName: contractFileName,
   };
 }
 
@@ -221,6 +287,47 @@ function saveTransferProofToDrive_(data) {
   );
 
   return uploadedFile.getUrl();
+}
+
+/**
+ * Menyimpan dokumen kontrak (.docx) terisi otomatis ke subfolder Google Drive.
+ */
+function saveContractDocxToDrive_(data) {
+  const rootFolder = getOrCreateTargetFolder_();
+  const contractFolder = getOrCreateSubfolder_(
+    rootFolder,
+    GAS_CONFIG.CONTRACT_SUBFOLDER_NAME
+  );
+  const timestampSlug = Utilities.formatDate(
+    new Date(),
+    GAS_CONFIG.TIMEZONE,
+    'yyyyMMdd-HHmmss'
+  );
+  const safeFileName = sanitizeFileName_(
+    `Kontrak_${data.kecamatan}_${data.namaDesa}_${timestampSlug}.docx`
+  );
+
+  const blob = Utilities.newBlob(
+    data.contractFileBytes,
+    GAS_CONFIG.DOCX_MIME_TYPE,
+    safeFileName
+  );
+  const uploadedFile = contractFolder.createFile(blob);
+
+  uploadedFile.setSharing(
+    DriveApp.Access.ANYONE_WITH_LINK,
+    DriveApp.Permission.VIEW
+  );
+
+  return uploadedFile.getUrl();
+}
+
+function getOrCreateSubfolder_(parentFolder, folderName) {
+  const existing = parentFolder.getFoldersByName(folderName);
+  if (existing.hasNext()) {
+    return existing.next();
+  }
+  return parentFolder.createFolder(folderName);
 }
 
 /**

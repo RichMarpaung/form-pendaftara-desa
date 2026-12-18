@@ -314,9 +314,359 @@
             </div>
           </fieldset>
 
-          <!-- Bagian 3: Bukti Pembayaran -->
+          <!-- Bagian 3: Data Kontrak / Surat Perjanjian Kerja Sama -->
           <fieldset class="form-section">
-            <legend class="section-legend">3. Bukti Transfer Pembayaran</legend>
+            <legend class="section-legend">
+              3. Data Kontrak &amp; Surat Perjanjian Kerja Sama
+              <span class="legend-badge">Opsional — Otomatis Mengisi Template</span>
+            </legend>
+
+            <p class="section-description">
+              Data pada Bagian 1 &amp; 2 otomatis masuk ke dalam surat perjanjian. Lengkapi kolom di bawah ini bila tersedia; kolom yang dikosongkan akan tetap tercetak sebagai garis titik-titik untuk diisi manual.
+            </p>
+
+            <details class="contract-accordion" open>
+              <summary class="contract-accordion-summary">
+                <span>Nomor Surat, Waktu &amp; Penanda Tangan Desa</span>
+              </summary>
+              <div class="contract-accordion-body">
+                <div class="form-grid">
+                  <div class="form-group" data-field="nomorDesa">
+                    <label for="nomorDesa" class="form-label">Nomor Surat Desa</label>
+                    <input
+                      type="text"
+                      id="nomorDesa"
+                      name="nomorDesa"
+                      class="form-control"
+                      placeholder="Contoh: 140/012/DESA/XI/2026"
+                      maxlength="100"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="nomorPenyedia">
+                    <label for="nomorPenyedia" class="form-label">Nomor Surat Penyedia</label>
+                    <input
+                      type="text"
+                      id="nomorPenyedia"
+                      name="nomorPenyedia"
+                      class="form-control"
+                      placeholder="Contoh: 012/SPKS-TAT/XI/2026"
+                      maxlength="100"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group" data-field="tanggalPerjanjian">
+                    <label for="tanggalPerjanjian" class="form-label">Tanggal Perjanjian</label>
+                    <input
+                      type="date"
+                      id="tanggalPerjanjian"
+                      name="tanggalPerjanjian"
+                      class="form-control"
+                    />
+                    <p class="field-hint">Nama hari otomatis mengikuti tanggal ini.</p>
+                  </div>
+
+                  <div class="form-group" data-field="tempatPerjanjian">
+                    <label for="tempatPerjanjian" class="form-label">Tempat Penandatanganan</label>
+                    <input
+                      type="text"
+                      id="tempatPerjanjian"
+                      name="tempatPerjanjian"
+                      class="form-control"
+                      placeholder="Contoh: Kantor Desa / Mamuju Tengah"
+                      maxlength="120"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group" data-field="jabatanPihakPertama">
+                    <label for="jabatanPihakPertama" class="form-label">Jabatan Pihak Pertama</label>
+                    <input
+                      type="text"
+                      id="jabatanPihakPertama"
+                      name="jabatanPihakPertama"
+                      class="form-control"
+                      value="Kepala Desa"
+                      placeholder="Kepala Desa"
+                      maxlength="100"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="dasarSkPihakPertama">
+                    <label for="dasarSkPihakPertama" class="form-label">Dasar Pengangkatan (SK)</label>
+                    <input
+                      type="text"
+                      id="dasarSkPihakPertama"
+                      name="dasarSkPihakPertama"
+                      class="form-control"
+                      placeholder="Contoh: Keputusan Bupati Mamuju Tengah"
+                      maxlength="150"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group" data-field="nomorSkPihakPertama">
+                    <label for="nomorSkPihakPertama" class="form-label">Nomor SK Kepala Desa</label>
+                    <input
+                      type="text"
+                      id="nomorSkPihakPertama"
+                      name="nomorSkPihakPertama"
+                      class="form-control"
+                      placeholder="Contoh: 188.45/123/KPTS/2023"
+                      maxlength="100"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="tanggalSkPihakPertama">
+                    <label for="tanggalSkPihakPertama" class="form-label">Tanggal SK Kepala Desa</label>
+                    <input
+                      type="date"
+                      id="tanggalSkPihakPertama"
+                      name="tanggalSkPihakPertama"
+                      class="form-control"
+                    />
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="contract-accordion">
+              <summary class="contract-accordion-summary">
+                <span>Dasar Pelaksanaan (APBDes, Perdes &amp; Pengadaan)</span>
+              </summary>
+              <div class="contract-accordion-body">
+                <div class="form-grid">
+                  <div class="form-group" data-field="tahunAnggaran">
+                    <label for="tahunAnggaran" class="form-label">Tahun Anggaran APBDes</label>
+                    <input
+                      type="text"
+                      id="tahunAnggaran"
+                      name="tahunAnggaran"
+                      class="form-control"
+                      value="2026"
+                      maxlength="10"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="nomorPerdes">
+                    <label for="nomorPerdes" class="form-label">Nomor Perdes APBDes</label>
+                    <input
+                      type="text"
+                      id="nomorPerdes"
+                      name="nomorPerdes"
+                      class="form-control"
+                      placeholder="Contoh: 04 Tahun 2026"
+                      maxlength="100"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group" data-field="namaKegiatan">
+                    <label for="namaKegiatan" class="form-label">Nama Kegiatan</label>
+                    <input
+                      type="text"
+                      id="namaKegiatan"
+                      name="namaKegiatan"
+                      class="form-control"
+                      placeholder="Contoh: Penyediaan Sistem Informasi Desa"
+                      maxlength="180"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="kodeRekening">
+                    <label for="kodeRekening" class="form-label">Kode Rekening</label>
+                    <input
+                      type="text"
+                      id="kodeRekening"
+                      name="kodeRekening"
+                      class="form-control"
+                      placeholder="Contoh: 1.4.02.01"
+                      maxlength="60"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group" data-field="sumberDana">
+                    <label for="sumberDana" class="form-label">Sumber Dana</label>
+                    <input
+                      type="text"
+                      id="sumberDana"
+                      name="sumberDana"
+                      class="form-control"
+                      placeholder="Contoh: Dana Desa (DD) / ADD"
+                      maxlength="100"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="nomorDpa">
+                    <label for="nomorDpa" class="form-label">Nomor DPA</label>
+                    <input
+                      type="text"
+                      id="nomorDpa"
+                      name="nomorDpa"
+                      class="form-control"
+                      placeholder="Nomor Dokumen Pelaksanaan Anggaran"
+                      maxlength="100"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group" data-field="tanggalDpa">
+                    <label for="tanggalDpa" class="form-label">Tanggal DPA</label>
+                    <input
+                      type="date"
+                      id="tanggalDpa"
+                      name="tanggalDpa"
+                      class="form-control"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="ketentuanPengadaan">
+                    <label for="ketentuanPengadaan" class="form-label">Ketentuan Pengadaan Desa</label>
+                    <input
+                      type="text"
+                      id="ketentuanPengadaan"
+                      name="ketentuanPengadaan"
+                      class="form-control"
+                      placeholder="Contoh: Perbup Mamuju Tengah tentang Pengadaan di Desa"
+                      maxlength="180"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group" data-field="nomorNegosiasi">
+                    <label for="nomorNegosiasi" class="form-label">Nomor Dokumen Pemilihan/Negosiasi</label>
+                    <input
+                      type="text"
+                      id="nomorNegosiasi"
+                      name="nomorNegosiasi"
+                      class="form-control"
+                      placeholder="Nomor BA Hasil Pemilihan/Negosiasi"
+                      maxlength="100"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="tanggalNegosiasi">
+                    <label for="tanggalNegosiasi" class="form-label">Tanggal Pemilihan/Negosiasi</label>
+                    <input
+                      type="date"
+                      id="tanggalNegosiasi"
+                      name="tanggalNegosiasi"
+                      class="form-control"
+                    />
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="contract-accordion">
+              <summary class="contract-accordion-summary">
+                <span>Jadwal Pelaksanaan &amp; Masa Layanan</span>
+              </summary>
+              <div class="contract-accordion-body">
+                <div class="form-grid">
+                  <div class="form-group" data-field="tanggalMulai">
+                    <label for="tanggalMulai" class="form-label">Tanggal Mulai Pekerjaan</label>
+                    <input
+                      type="date"
+                      id="tanggalMulai"
+                      name="tanggalMulai"
+                      class="form-control"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="jadwalPersiapan">
+                    <label for="jadwalPersiapan" class="form-label">Jadwal Persiapan &amp; Konfigurasi</label>
+                    <input
+                      type="text"
+                      id="jadwalPersiapan"
+                      name="jadwalPersiapan"
+                      class="form-control"
+                      placeholder="Contoh: November – Desember 2026"
+                      maxlength="120"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group" data-field="tanggalBimtek">
+                    <label for="tanggalBimtek" class="form-label">Tanggal Pelaksanaan Bimtek</label>
+                    <input
+                      type="date"
+                      id="tanggalBimtek"
+                      name="tanggalBimtek"
+                      class="form-control"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="lokasiBimtek">
+                    <label for="lokasiBimtek" class="form-label">Lokasi Pelaksanaan Bimtek</label>
+                    <input
+                      type="text"
+                      id="lokasiBimtek"
+                      name="lokasiBimtek"
+                      class="form-control"
+                      placeholder="Contoh: Aula Kantor Desa / Kabupaten"
+                      maxlength="120"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group" data-field="tanggalLayananMulai">
+                    <label for="tanggalLayananMulai" class="form-label">Layanan 12 Bulan Mulai</label>
+                    <input
+                      type="date"
+                      id="tanggalLayananMulai"
+                      name="tanggalLayananMulai"
+                      class="form-control"
+                    />
+                  </div>
+
+                  <div class="form-group" data-field="tanggalLayananSelesai">
+                    <label for="tanggalLayananSelesai" class="form-label">Layanan 12 Bulan Selesai</label>
+                    <input
+                      type="date"
+                      id="tanggalLayananSelesai"
+                      name="tanggalLayananSelesai"
+                      class="form-control"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-group" data-field="tanggalPemeriksaanAkhir">
+                  <label for="tanggalPemeriksaanAkhir" class="form-label">Tanggal Pemeriksaan Akhir &amp; Transisi</label>
+                  <input
+                    type="date"
+                    id="tanggalPemeriksaanAkhir"
+                    name="tanggalPemeriksaanAkhir"
+                    class="form-control"
+                  />
+                </div>
+              </div>
+            </details>
+
+            <div class="contract-toolbar">
+              <button type="button" id="previewContractBtn" class="btn-secondary">
+                Pratinjau &amp; Cetak Kontrak (PDF)
+              </button>
+              <button type="button" id="downloadDocxBtn" class="btn-secondary btn-secondary-accent">
+                Download Kontrak (.docx)
+              </button>
+            </div>
+          </fieldset>
+
+          <!-- Bagian 4: Bukti Pembayaran -->
+          <fieldset class="form-section">
+            <legend class="section-legend">4. Bukti Transfer Pembayaran</legend>
 
             <div class="form-group" data-field="buktiTransfer">
               <label for="buktiTransfer" class="form-label">
@@ -380,7 +730,7 @@
           <div class="form-actions">
             <button type="submit" id="submitBtn" class="btn-submit">
               <span class="btn-spinner" aria-hidden="true"></span>
-              <span class="btn-text">Kirim Pendaftaran Desa</span>
+              <span class="btn-text">Kirim Pendaftaran &amp; Simpan Kontrak</span>
             </button>
           </div>
         </form>
@@ -392,6 +742,45 @@
     </main>
   </div>
 
+  <!-- Modal Pratinjau & Cetak Kontrak -->
+  <div
+    id="contractModal"
+    class="contract-modal is-hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="contractModalTitle"
+  >
+    <div class="contract-modal-backdrop" id="contractModalBackdrop"></div>
+    <div class="contract-modal-dialog">
+      <div class="contract-modal-header">
+        <h2 id="contractModalTitle" class="contract-modal-title">
+          Pratinjau Surat Perjanjian Kerja Sama
+        </h2>
+        <div class="contract-modal-actions">
+          <button type="button" id="modalDownloadDocxBtn" class="btn-secondary btn-sm">
+            Download .docx
+          </button>
+          <button type="button" id="printContractBtn" class="btn-primary btn-sm">
+            Cetak / Simpan PDF
+          </button>
+          <button
+            type="button"
+            id="closeContractModalBtn"
+            class="btn-close-modal"
+            aria-label="Tutup pratinjau kontrak"
+          >
+            &times;
+          </button>
+        </div>
+      </div>
+      <div class="contract-modal-body">
+        <article id="contractPreviewDocument" class="contract-paper"></article>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="template-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -120,11 +120,56 @@ const elements = {
   filePreviewMeta: document.getElementById('filePreviewMeta'),
   removeFileBtn: document.getElementById('removeFileBtn'),
   submitBtn: document.getElementById('submitBtn'),
+  // Contract fields & controls
+  nomorDesa: document.getElementById('nomorDesa'),
+  nomorPenyedia: document.getElementById('nomorPenyedia'),
+  tanggalPerjanjian: document.getElementById('tanggalPerjanjian'),
+  tempatPerjanjian: document.getElementById('tempatPerjanjian'),
+  jabatanPihakPertama: document.getElementById('jabatanPihakPertama'),
+  dasarSkPihakPertama: document.getElementById('dasarSkPihakPertama'),
+  nomorSkPihakPertama: document.getElementById('nomorSkPihakPertama'),
+  tanggalSkPihakPertama: document.getElementById('tanggalSkPihakPertama'),
+  tahunAnggaran: document.getElementById('tahunAnggaran'),
+  nomorPerdes: document.getElementById('nomorPerdes'),
+  namaKegiatan: document.getElementById('namaKegiatan'),
+  kodeRekening: document.getElementById('kodeRekening'),
+  sumberDana: document.getElementById('sumberDana'),
+  nomorDpa: document.getElementById('nomorDpa'),
+  tanggalDpa: document.getElementById('tanggalDpa'),
+  ketentuanPengadaan: document.getElementById('ketentuanPengadaan'),
+  nomorNegosiasi: document.getElementById('nomorNegosiasi'),
+  tanggalNegosiasi: document.getElementById('tanggalNegosiasi'),
+  tanggalMulai: document.getElementById('tanggalMulai'),
+  jadwalPersiapan: document.getElementById('jadwalPersiapan'),
+  tanggalBimtek: document.getElementById('tanggalBimtek'),
+  lokasiBimtek: document.getElementById('lokasiBimtek'),
+  tanggalLayananMulai: document.getElementById('tanggalLayananMulai'),
+  tanggalLayananSelesai: document.getElementById('tanggalLayananSelesai'),
+  tanggalPemeriksaanAkhir: document.getElementById('tanggalPemeriksaanAkhir'),
+  previewContractBtn: document.getElementById('previewContractBtn'),
+  downloadDocxBtn: document.getElementById('downloadDocxBtn'),
+  contractModal: document.getElementById('contractModal'),
+  contractModalBackdrop: document.getElementById('contractModalBackdrop'),
+  closeContractModalBtn: document.getElementById('closeContractModalBtn'),
+  modalDownloadDocxBtn: document.getElementById('modalDownloadDocxBtn'),
+  printContractBtn: document.getElementById('printContractBtn'),
+  contractPreviewDocument: document.getElementById('contractPreviewDocument'),
 };
 
 function init() {
   populateKecamatanDropdown();
+  setDefaultContractDates();
   bindEvents();
+}
+
+function setDefaultContractDates() {
+  if (elements.tanggalPerjanjian && !elements.tanggalPerjanjian.value) {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    elements.tanggalPerjanjian.value = `${yyyy}-${mm}-${dd}`;
+  }
 }
 
 function populateKecamatanDropdown() {
@@ -236,6 +281,34 @@ function bindEvents() {
   }
 
   setupDragAndDrop();
+
+  if (elements.previewContractBtn) {
+    elements.previewContractBtn.addEventListener('click', openContractModal);
+  }
+  if (elements.downloadDocxBtn) {
+    elements.downloadDocxBtn.addEventListener('click', handleDownloadDocx);
+  }
+  if (elements.modalDownloadDocxBtn) {
+    elements.modalDownloadDocxBtn.addEventListener('click', handleDownloadDocx);
+  }
+  if (elements.printContractBtn) {
+    elements.printContractBtn.addEventListener('click', () => window.print());
+  }
+  if (elements.closeContractModalBtn) {
+    elements.closeContractModalBtn.addEventListener('click', closeContractModal);
+  }
+  if (elements.contractModalBackdrop) {
+    elements.contractModalBackdrop.addEventListener('click', closeContractModal);
+  }
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.key === 'Escape' &&
+      elements.contractModal &&
+      !elements.contractModal.classList.contains('is-hidden')
+    ) {
+      closeContractModal();
+    }
+  });
 
   elements.form.addEventListener('submit', handleFormSubmit);
 }
@@ -588,8 +661,8 @@ function setSubmittingState(isSubmitting) {
   elements.submitBtn.disabled = isSubmitting;
   elements.submitBtn.classList.toggle('is-loading', isSubmitting);
   elements.submitBtn.querySelector('.btn-text').textContent = isSubmitting
-    ? 'Mengirim Data & Mengunggah Bukti...'
-    : 'Kirim Pendaftaran Desa';
+    ? 'Mengirim Data & Mengunggah Berkas...'
+    : 'Kirim Pendaftaran & Simpan Kontrak';
 
   const controls = elements.form.querySelectorAll(
     'input, select, textarea, button'
@@ -604,7 +677,7 @@ function setSubmittingState(isSubmitting) {
   });
 }
 
-function showStatusAlert({ type, title, message, linkUrl, linkLabel }) {
+function showStatusAlert({ type, title, message, linkUrl, linkLabel, links }) {
   const alertEl = elements.statusAlert;
   alertEl.className = `alert is-${type}`;
   alertEl.innerHTML = '';
@@ -659,14 +732,25 @@ function showStatusAlert({ type, title, message, linkUrl, linkLabel }) {
 
   content.append(titleEl, messageEl);
 
-  if (linkUrl) {
-    const link = document.createElement('a');
-    link.className = 'alert-link';
-    link.href = linkUrl;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = linkLabel || 'Lihat file bukti transfer';
-    content.appendChild(link);
+  const linkItems = Array.isArray(links)
+    ? links.filter((item) => item && item.url)
+    : linkUrl
+      ? [{ url: linkUrl, label: linkLabel || 'Lihat file bukti transfer' }]
+      : [];
+
+  if (linkItems.length > 0) {
+    const linksWrap = document.createElement('div');
+    linksWrap.className = 'alert-links';
+    linkItems.forEach((item) => {
+      const link = document.createElement('a');
+      link.className = 'alert-link';
+      link.href = item.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = item.label;
+      linksWrap.appendChild(link);
+    });
+    content.appendChild(linksWrap);
   }
 
   alertEl.append(icon, content);
@@ -761,6 +845,26 @@ async function handleFormSubmit(event) {
 
   try {
     const base64Data = await readFileAsBase64(file);
+    const contractData = getContractData();
+    let contractFile = null;
+
+    if (typeof JSZip !== 'undefined' && window.CONTRACT_TEMPLATE_BASE64) {
+      try {
+        const docxBlob = await generateContractDocxBlob();
+        const docxBase64 = await readFileAsBase64(docxBlob);
+        const safeDesa = (submittedDesa || 'Desa').replace(/\s+/g, '_');
+        contractFile = {
+          name: `Kontrak_MATA_KUAAT_${safeDesa}.docx`,
+          mimeType:
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          size: docxBlob.size,
+          base64: docxBase64,
+        };
+      } catch (docxErr) {
+        console.warn('Gagal membuat file .docx otomatis saat submit:', docxErr);
+      }
+    }
+
     const payload = {
       kecamatan: submittedKecamatan,
       namaDesa: submittedDesa,
@@ -772,6 +876,8 @@ async function handleFormSubmit(event) {
       hpPendamping: elements.hpPendamping.value.trim(),
       namaOperator: elements.namaOperator.value.trim(),
       hpOperator: elements.hpOperator.value.trim(),
+      contractData: contractData,
+      contractFile: contractFile,
       file: {
         name: file.name,
         mimeType: resolveMimeType(file),
@@ -784,15 +890,29 @@ async function handleFormSubmit(event) {
 
     elements.form.reset();
     populateDesaDropdown('');
+    setDefaultContractDates();
     resetSelectedFile();
     clearAllFieldErrors();
 
+    const successLinks = [];
+    if (result.fileUrl) {
+      successLinks.push({
+        url: result.fileUrl,
+        label: 'Buka bukti transfer di Google Drive',
+      });
+    }
+    if (result.contractUrl) {
+      successLinks.push({
+        url: result.contractUrl,
+        label: 'Buka dokumen kontrak (.docx) di Google Drive',
+      });
+    }
+
     showStatusAlert({
       type: 'success',
-      title: 'Pendaftaran Berhasil Dikirim',
-      message: `Data Desa ${submittedDesa} (Kecamatan ${submittedKecamatan}) dan bukti transfer telah tersimpan ke Google Sheets dan Google Drive.`,
-      linkUrl: result.fileUrl || '',
-      linkLabel: 'Buka bukti transfer di Google Drive',
+      title: 'Pendaftaran & Kontrak Berhasil Dikirim',
+      message: `Data Desa ${submittedDesa} (Kecamatan ${submittedKecamatan}), bukti transfer, dan dokumen kontrak telah tersimpan ke Google Sheets dan Google Drive.`,
+      links: successLinks,
     });
   } catch (error) {
     showStatusAlert({
@@ -805,6 +925,418 @@ async function handleFormSubmit(event) {
   } finally {
     setSubmittingState(false);
   }
+}
+
+/* ========================
+ * Kontrak & Template .docx
+ * ======================== */
+
+const INDONESIAN_DAYS = [
+  'Minggu',
+  'Senin',
+  'Selasa',
+  'Rabu',
+  'Kamis',
+  'Jumat',
+  'Sabtu',
+];
+
+function getIndonesianDayName(dateStr) {
+  if (!dateStr) return '……………';
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return '……………';
+  const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+  return INDONESIAN_DAYS[dateObj.getDay()] || '……………';
+}
+
+function formatDateIndo(dateStr, fallback = '… / … / 2026') {
+  if (!dateStr) return fallback;
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return fallback;
+  return `${parts[2]} / ${parts[1]} / ${parts[0]}`;
+}
+
+function valOrDots(inputEl, fallback = '…………') {
+  if (!inputEl) return fallback;
+  const trimmed = inputEl.value.trim();
+  return trimmed || fallback;
+}
+
+function getContractData() {
+  const tanggalPerjanjianRaw = elements.tanggalPerjanjian
+    ? elements.tanggalPerjanjian.value.trim()
+    : '';
+  return {
+    nomorDesa: elements.nomorDesa ? elements.nomorDesa.value.trim() : '',
+    nomorPenyedia: elements.nomorPenyedia ? elements.nomorPenyedia.value.trim() : '',
+    hariPerjanjian: tanggalPerjanjianRaw ? getIndonesianDayName(tanggalPerjanjianRaw) : '',
+    tanggalPerjanjian: tanggalPerjanjianRaw ? formatDateIndo(tanggalPerjanjianRaw, '') : '',
+    tempatPerjanjian: elements.tempatPerjanjian ? elements.tempatPerjanjian.value.trim() : '',
+    jabatanPihakPertama: elements.jabatanPihakPertama
+      ? elements.jabatanPihakPertama.value.trim()
+      : 'Kepala Desa',
+    dasarSkPihakPertama: elements.dasarSkPihakPertama
+      ? elements.dasarSkPihakPertama.value.trim()
+      : '',
+    nomorSkPihakPertama: elements.nomorSkPihakPertama
+      ? elements.nomorSkPihakPertama.value.trim()
+      : '',
+    tanggalSkPihakPertama: elements.tanggalSkPihakPertama
+      ? formatDateIndo(elements.tanggalSkPihakPertama.value.trim(), '')
+      : '',
+    tahunAnggaran: elements.tahunAnggaran ? elements.tahunAnggaran.value.trim() : '2026',
+    nomorPerdes: elements.nomorPerdes ? elements.nomorPerdes.value.trim() : '',
+    namaKegiatan: elements.namaKegiatan ? elements.namaKegiatan.value.trim() : '',
+    kodeRekening: elements.kodeRekening ? elements.kodeRekening.value.trim() : '',
+    sumberDana: elements.sumberDana ? elements.sumberDana.value.trim() : '',
+    nomorDpa: elements.nomorDpa ? elements.nomorDpa.value.trim() : '',
+    tanggalDpa: elements.tanggalDpa
+      ? formatDateIndo(elements.tanggalDpa.value.trim(), '')
+      : '',
+    ketentuanPengadaan: elements.ketentuanPengadaan
+      ? elements.ketentuanPengadaan.value.trim()
+      : '',
+    nomorNegosiasi: elements.nomorNegosiasi ? elements.nomorNegosiasi.value.trim() : '',
+    tanggalNegosiasi: elements.tanggalNegosiasi
+      ? formatDateIndo(elements.tanggalNegosiasi.value.trim(), '')
+      : '',
+    tanggalMulai: elements.tanggalMulai
+      ? formatDateIndo(elements.tanggalMulai.value.trim(), '')
+      : '',
+    jadwalPersiapan: elements.jadwalPersiapan ? elements.jadwalPersiapan.value.trim() : '',
+    tanggalBimtek: elements.tanggalBimtek
+      ? formatDateIndo(elements.tanggalBimtek.value.trim(), '')
+      : '',
+    lokasiBimtek: elements.lokasiBimtek ? elements.lokasiBimtek.value.trim() : '',
+    tanggalLayananMulai: elements.tanggalLayananMulai
+      ? formatDateIndo(elements.tanggalLayananMulai.value.trim(), '')
+      : '',
+    tanggalLayananSelesai: elements.tanggalLayananSelesai
+      ? formatDateIndo(elements.tanggalLayananSelesai.value.trim(), '')
+      : '',
+    tanggalPemeriksaanAkhir: elements.tanggalPemeriksaanAkhir
+      ? formatDateIndo(elements.tanggalPemeriksaanAkhir.value.trim(), '')
+      : '',
+  };
+}
+
+function getContractTemplateValues() {
+  const kecamatan = elements.kecamatan.value.trim();
+  const namaDesa = elements.namaDesa.value.trim();
+  const kepalaDesa = elements.kepalaDesa.value.trim();
+  const hpKepalaDesa = elements.hpKepalaDesa.value.trim();
+  const alamatKantor = elements.alamatKantor.value.trim();
+  const emailDesa = elements.emailDesa.value.trim();
+  const namaPendamping = elements.namaPendamping.value.trim();
+  const namaOperator = elements.namaOperator.value.trim();
+  const hpOperator = elements.hpOperator.value.trim();
+
+  const kontakParts = [hpOperator || hpKepalaDesa, emailDesa].filter(Boolean);
+  const kontakLayanan = kontakParts.length > 0 ? kontakParts.join(' / ') : '……………….';
+
+  const tanggalPerjanjianRaw = elements.tanggalPerjanjian
+    ? elements.tanggalPerjanjian.value.trim()
+    : '';
+  const tempatDefault = namaDesa ? `Desa ${namaDesa}` : '…………………………';
+
+  return {
+    kecamatanUpper: kecamatan ? kecamatan.toUpperCase() : '………………',
+    namaDesaUpper: namaDesa ? namaDesa.toUpperCase() : '……………..',
+    kecamatan: kecamatan || '…………………………',
+    namaDesa: namaDesa || '…………………………',
+    alamatKantor: alamatKantor || '…………………………...........',
+    kontakLayanan: kontakLayanan,
+    kepalaDesa: kepalaDesa || '…………………………',
+    namaPendamping: namaPendamping || '…………………………',
+    namaOperator: namaOperator || '..............................',
+    nomorDesa: valOrDots(elements.nomorDesa, '…………'),
+    nomorPenyedia: valOrDots(elements.nomorPenyedia, '…………'),
+    hariPerjanjian: getIndonesianDayName(tanggalPerjanjianRaw),
+    tanggalPerjanjian: formatDateIndo(tanggalPerjanjianRaw, '… / … / 2026'),
+    tempatPerjanjian: valOrDots(elements.tempatPerjanjian, tempatDefault),
+    jabatanPihakPertama: valOrDots(elements.jabatanPihakPertama, 'Kepala Desa'),
+    dasarSkPihakPertama: valOrDots(elements.dasarSkPihakPertama, '…………………………'),
+    nomorSkPihakPertama: valOrDots(elements.nomorSkPihakPertama, '…………'),
+    tanggalSkPihakPertama: formatDateIndo(
+      elements.tanggalSkPihakPertama ? elements.tanggalSkPihakPertama.value.trim() : '',
+      '… / … / 2026'
+    ),
+    tahunAnggaran: valOrDots(elements.tahunAnggaran, '2026'),
+    nomorPerdes: valOrDots(elements.nomorPerdes, '…………'),
+    namaKegiatan: valOrDots(elements.namaKegiatan, '…………………………'),
+    kodeRekening: valOrDots(elements.kodeRekening, '…………………………'),
+    sumberDana: valOrDots(elements.sumberDana, '…………………………'),
+    nomorDpa: valOrDots(elements.nomorDpa, '…………'),
+    tanggalDpa: formatDateIndo(
+      elements.tanggalDpa ? elements.tanggalDpa.value.trim() : '',
+      '… / … / 2026'
+    ),
+    ketentuanPengadaan: valOrDots(elements.ketentuanPengadaan, '…………………………'),
+    nomorNegosiasi: valOrDots(elements.nomorNegosiasi, '…………'),
+    tanggalNegosiasi: formatDateIndo(
+      elements.tanggalNegosiasi ? elements.tanggalNegosiasi.value.trim() : '',
+      '… / … / 2026'
+    ),
+    tanggalMulai: formatDateIndo(
+      elements.tanggalMulai ? elements.tanggalMulai.value.trim() : '',
+      '… / … / 2026'
+    ),
+    jadwalPersiapan: valOrDots(elements.jadwalPersiapan, '…………………………'),
+    tanggalBimtek: formatDateIndo(
+      elements.tanggalBimtek ? elements.tanggalBimtek.value.trim() : '',
+      '… / … / 2026'
+    ),
+    lokasiBimtek: valOrDots(elements.lokasiBimtek, '…………………………'),
+    tanggalLayananMulai: formatDateIndo(
+      elements.tanggalLayananMulai ? elements.tanggalLayananMulai.value.trim() : '',
+      '… / … / 2026'
+    ),
+    tanggalLayananSelesai: formatDateIndo(
+      elements.tanggalLayananSelesai ? elements.tanggalLayananSelesai.value.trim() : '',
+      '… / … / 2027'
+    ),
+    tanggalPemeriksaanAkhir: formatDateIndo(
+      elements.tanggalPemeriksaanAkhir ? elements.tanggalPemeriksaanAkhir.value.trim() : '',
+      '… / … / 2027'
+    ),
+    namaPihakKedua: 'Adam M Tanniewa',
+  };
+}
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function base64ToUint8Array(base64) {
+  const binaryString = atob(base64);
+  const len = binaryString.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binaryString.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function generateContractDocxBlob() {
+  if (typeof JSZip === 'undefined') {
+    throw new Error('Pustaka JSZip belum termuat. Periksa koneksi internet Anda.');
+  }
+  if (!window.CONTRACT_TEMPLATE_BASE64) {
+    throw new Error('Template kontrak (.docx) tidak ditemukan.');
+  }
+
+  const zipBytes = base64ToUint8Array(window.CONTRACT_TEMPLATE_BASE64);
+  const zip = await JSZip.loadAsync(zipBytes);
+  const docFile = zip.file('word/document.xml');
+  if (!docFile) {
+    throw new Error('Struktur template .docx tidak valid (word/document.xml hilang).');
+  }
+
+  let docXml = await docFile.async('string');
+  const values = getContractTemplateValues();
+
+  Object.keys(values).forEach((key) => {
+    const token = `{{${key}}}`;
+    const safeVal = escapeXml(values[key]);
+    docXml = docXml.split(token).join(safeVal);
+  });
+
+  zip.file('word/document.xml', docXml);
+  return zip.generateAsync({
+    type: 'blob',
+    mimeType:
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  });
+}
+
+async function handleDownloadDocx() {
+  try {
+    const blob = await generateContractDocxBlob();
+    const desaName = elements.namaDesa.value.trim() || 'Desa';
+    const safeDesa = desaName.replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Surat_Perjanjian_MATA_KUAAT_${safeDesa}.docx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    showStatusAlert({
+      type: 'error',
+      title: 'Gagal Mengunduh Kontrak (.docx)',
+      message: error.message || 'Terjadi kesalahan saat membuat dokumen kontrak.',
+    });
+  }
+}
+
+function renderContractPreviewHtml() {
+  const v = getContractTemplateValues();
+  const e = (key) => escapeHtml(v[key]);
+
+  return `
+    <div class="contract-kop">
+      <img src="assets/logo-matakuaat.jpg" alt="Logo MATA KUAAT" class="contract-kop-logo" />
+      <div class="contract-kop-text">
+        <p class="contract-kop-kab">PEMERINTAH KABUPATEN MAMUJU TENGAH</p>
+        <p class="contract-kop-kec">KECAMATAN ${e('kecamatanUpper')}</p>
+        <p class="contract-kop-desa">PEMERINTAH DESA ${e('namaDesaUpper')}</p>
+        <p class="contract-kop-addr">Alamat: ${e('alamatKantor')} &bull; Kontak Layanan: ${e('kontakLayanan')}</p>
+      </div>
+    </div>
+
+    <h3 class="contract-doc-title">Penyediaan dan Implementasi Aplikasi MATA KUAAT</h3>
+    <p class="contract-doc-nomor">
+      Nomor Desa : ${e('nomorDesa')} / Nomor Penyedia : ${e('nomorPenyedia')}
+    </p>
+
+    <p>
+      Pada hari ${e('hariPerjanjian')}, tanggal ${e('tanggalPerjanjian')}, bertempat di ${e('tempatPerjanjian')}, para pihak yang bertanda tangan di bawah ini menyepakati pelaksanaan pekerjaan sebagai berikut:
+    </p>
+
+    <p class="contract-subheading">1. Pihak Pertama &mdash; Pemerintah Desa</p>
+    <p>
+      ${e('kepalaDesa')}, selaku ${e('jabatanPihakPertama')}, bertindak untuk dan atas nama Pemerintah Desa ${e('namaDesa')}, Kecamatan ${e('kecamatan')}, Kabupaten Mamuju Tengah, berdasarkan ${e('dasarSkPihakPertama')} Nomor ${e('nomorSkPihakPertama')} tanggal ${e('tanggalSkPihakPertama')}, berkedudukan di ${e('alamatKantor')}, selanjutnya disebut <strong>PIHAK PERTAMA</strong>.
+    </p>
+
+    <p class="contract-subheading">2. Pihak Kedua &mdash; Penyedia</p>
+    <p>
+      Adam M Tanniewa, selaku Direktur, bertindak untuk dan atas nama PT. Tri Alpha Tanniewa berdasarkan AKTA PENDIRIAN Nomor 10 tanggal 08 / 12 / 2022, berkedudukan di Jl. Tanjung Pitang No.16 Makassar, NIB 2912220051675, NPWP 62.253.137.4-804.000 selanjutnya disebut <strong>PIHAK KEDUA</strong>.
+    </p>
+
+    <h4 class="contract-section-heading">DASAR PELAKSANAAN</h4>
+    <p>
+      a. APB Desa ${e('namaDesa')} tahun anggaran ${e('tahunAnggaran')}, Perdes Nomor ${e('nomorPerdes')}, kegiatan ${e('namaKegiatan')}, kode rekening ${e('kodeRekening')}, sumber dana ${e('sumberDana')}, dan dokumen pelaksanaan anggaran Nomor ${e('nomorDpa')} tanggal ${e('tanggalDpa')}.
+    </p>
+    <p>
+      b. Ketentuan pengadaan desa yang berlaku di Kabupaten Mamuju Tengah ${e('ketentuanPengadaan')} serta dokumen hasil pemilihan/negosiasi Nomor ${e('nomorNegosiasi')} tanggal ${e('tanggalNegosiasi')}.
+    </p>
+    <p>
+      c. RAB, spesifikasi teknis, jadwal pelaksanaan dan standar layanan yang disepakati serta diparaf para pihak menjadi lampiran dan bagian dari perjanjian ini.
+    </p>
+
+    <h4 class="contract-section-heading">OBJEK KERJA SAMA</h4>
+    <p>
+      Para pihak sepakat bekerja sama dalam penyediaan dan implementasi Aplikasi SMART VILLAGE (MATA KUAAT) bagi Desa ${e('namaDesa')}. Pekerjaan dilaksanakan sesuai rincian dan ketentuan pada halaman berikut.
+    </p>
+
+    <h4 class="contract-section-heading">RUANG LINGKUP DAN HASIL PEKERJAAN</h4>
+    <p>Lokasi pelaksanaan : Kabupaten Mamuju Tengah.</p>
+    <table class="contract-table">
+      <thead>
+        <tr>
+          <th style="width: 34%;">Pekerjaan</th>
+          <th>Hasil yang diperiksa</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Registrasi dan konfigurasi desa</td>
+          <td>Profil desa, akun petugas dan hak akses aktif. Operator menguji akses sesuai perannya.</td>
+        </tr>
+        <tr>
+          <td>Penataan data dan aktivasi layanan web</td>
+          <td>Rekap impor dan koreksi data. Operator menguji modul kependudukan, persuratan, arsip dan dashboard sesuai spesifikasi.</td>
+        </tr>
+        <tr>
+          <td>Pengembangan aplikasi versi Android</td>
+          <td>Paket rilis dengan nomor versi, panduan instalasi, hasil uji fungsi dan daftar perbaikan sesuai spesifikasi Android dalam perjanjian.</td>
+        </tr>
+        <tr>
+          <td>Bimtek dan pendampingan operator</td>
+          <td>Dua peserta per desa, dua sesi pelatihan dan dua kunjungan pendampingan. Bukti berupa daftar hadir, hasil latihan dan laporan kunjungan.</td>
+        </tr>
+        <tr>
+          <td>Operasional dan pemeliharaan</td>
+          <td>Hosting, pencadangan, helpdesk dan monitoring selama 12 bulan. Bukti berupa laporan layanan, rekap tiket dan hasil uji pemulihan.</td>
+        </tr>
+        <tr>
+          <td>Transisi dan serah terima</td>
+          <td>Ekspor data desa, dokumentasi teknis, daftar komponen dan bukti serah terima. Penyedia menyiapkan pengalihan hak aplikasi kepada Pemkab sesuai mekanisme dan dokumen tersendiri.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4 class="contract-section-heading">JADWAL PELAKSANAAN</h4>
+    <p>
+      Mulai pekerjaan ${e('tanggalMulai')}. Persiapan, konfigurasi dan pelatihan ${e('jadwalPersiapan')}. Pelaksanaan bimtek ${e('tanggalBimtek')} di ${e('lokasiBimtek')}. Masa layanan operasional 12 bulan sejak ${e('tanggalLayananMulai')} sampai ${e('tanggalLayananSelesai')}, dibuktikan dengan berita acara aktivasi. Pemeriksaan akhir dan transisi dijadwalkan pada ${e('tanggalPemeriksaanAkhir')}.
+    </p>
+
+    <h4 class="contract-section-heading">TANGGUNG JAWAB PELAKSANA</h4>
+    <p>
+      Pemerintah desa menunjuk ${e('namaPendamping')} sebagai penanggung jawab, menyediakan data sumber yang telah diperiksa dan menugaskan operator ${e('namaOperator')} untuk Penginputan data dan pengujian. Penyedia menunjuk RIC RONA SELAMAT MARPAUNG, menjaga kerahasiaan data warga, membatasi akses sesuai tugas dan mencatat tindak lanjut gangguan.
+    </p>
+
+    <h4 class="contract-section-heading">NILAI, PEMBAYARAN DAN PENERIMAAN</h4>
+    <p class="contract-subheading">1. Nilai pekerjaan</p>
+    <p>
+      Nilai pekerjaan untuk satu desa sebesar Rp 17.000.000,- (Tujuh Belas Juta Rupiah), termasuk unsur pajak sesuai RAB yang disepakati. Alokasi pekerjaan bersama dirinci dalam RAB per desa. Setiap desa menanggung nilai pekerjaan dalam perjanjiannya sendiri.
+    </p>
+    <p class="contract-subheading">2. Tata cara pembayaran</p>
+    <p>
+      Rencana pembayaran satu kali sebesar 100% di awal hanya dapat digunakan setelah dasar yang membolehkan pembayaran tersebut untuk objek dan sumber dana ini diverifikasi.
+    </p>
+    <p>
+      Penyedia mengajukan tagihan dengan melampirkan perjanjian ini, invoice, rencana kerja, dokumen perpajakan serta jaminan apabila dipersyaratkan. Pembayaran dilakukan ke rekening PT. Tri Alpha Tanniewa pada Bank SulSelBar nomor 1300030000008325, sejak dokumen lengkap dan terverifikasi, dengan memperhatikan ketentuan pembayaran di atas.
+    </p>
+    <p class="contract-subheading">3. Pemeriksaan dan tindak lanjut</p>
+    <p>
+      Pihak Pertama memeriksa keluaran paling lambat 10 hari kerja setelah penyerahan lengkap. Hasil pemeriksaan dicatat dalam berita acara, termasuk fungsi yang diuji, temuan, penanggung jawab dan tenggat perbaikan. Penyedia memperbaiki temuan sesuai jadwal teknis tertulis yang disepakati.
+    </p>
+    <p class="contract-subheading">4. Perubahan dan penutup</p>
+    <p>
+      Perubahan lingkup, nilai atau jadwal disepakati melalui adendum tertulis. Jika terjadi keterlambatan atau keadaan kahar, pihak terdampak memberi pemberitahuan tertulis dan para pihak menyepakati tindak lanjut. Perselisihan diselesaikan melalui musyawarah. Apabila musyawarah tidak mencapai kesepakatan, para pihak dapat menempuh penyelesaian melalui pengadilan yang berwenang. Perjanjian ini dibuat dalam dua rangkap asli yang berkekuatan sama. Masing-masing pihak menerima satu rangkap.
+    </p>
+
+    <p style="margin-top: 14px;">
+      Disepakati dan ditandatangani di ${e('tempatPerjanjian')}, pada ${e('tanggalPerjanjian')}.
+    </p>
+
+    <table class="contract-sign-table">
+      <tr>
+        <td>
+          <strong>PIHAK PERTAMA</strong><br />
+          Kepala Desa ${e('namaDesa')}
+          <div class="contract-sign-space"></div>
+          ( ${e('kepalaDesa')} )
+        </td>
+        <td>
+          <strong>PIHAK KEDUA</strong><br />
+          PT. Tri Alpha Tanniewa
+          <div class="contract-sign-space"></div>
+          ( ${e('namaPihakKedua')} )
+        </td>
+      </tr>
+    </table>
+  `;
+}
+
+function openContractModal() {
+  if (!elements.contractModal || !elements.contractPreviewDocument) return;
+  elements.contractPreviewDocument.innerHTML = renderContractPreviewHtml();
+  elements.contractModal.classList.remove('is-hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeContractModal() {
+  if (!elements.contractModal) return;
+  elements.contractModal.classList.add('is-hidden');
+  document.body.style.overflow = '';
 }
 
 document.addEventListener('DOMContentLoaded', init);

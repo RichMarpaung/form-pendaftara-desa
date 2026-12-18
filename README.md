@@ -6,11 +6,15 @@ Aplikasi formulir pendaftaran desa berbasis web yang terintegrasi otomatis ke **
 
 ```text
 ├── frontend/
-│   ├── index.html   # Halaman utama formulir pendaftaran
-│   ├── style.css    # Styling responsif dan state validasi/loading
-│   └── app.js       # Data 5 Kecamatan (54 Desa), validasi file 10 MB, Base64, & fetch POST
+│   ├── index.html          # Halaman utama formulir pendaftaran & pratinjau kontrak
+│   ├── style.css           # Styling responsif, modal kontrak, & print A4
+│   ├── template-data.js    # Base64 template .docx agar dapat diisi otomatis di browser
+│   ├── app.js              # Data 5 Kecamatan (54 Desa), generator .docx, validasi, & fetch POST
+│   └── assets/
+│       ├── logo-matakuaat.jpg
+│       └── template-kontrak.docx  # Template surat perjanjian kerja sama dengan placeholder {{...}}
 ├── gas/
-│   └── Code.js      # Webhook doPost (LockService, upload Drive, appendRow Sheets)
+│   └── Code.js             # Webhook doPost (LockService, upload bukti & kontrak .docx ke Drive, appendRow Sheets)
 └── README.md
 ```
 
