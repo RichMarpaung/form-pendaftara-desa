@@ -1065,6 +1065,7 @@ body {
 .contract-kop-text p {
   margin: 0;
   line-height: 1.3;
+  text-align: center;
 }
 
 .contract-kop-kab {
@@ -1095,7 +1096,7 @@ body {
   text-transform: uppercase;
 }
 
-.contract-doc-nomor {
+.contract-paper .contract-doc-nomor {
   text-align: center;
   font-size: 10.5pt;
   margin: 0 0 14px;
