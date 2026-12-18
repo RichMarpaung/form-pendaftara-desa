@@ -94,6 +94,8 @@ const state = {
   selectedFile: null,
   previewObjectUrl: null,
   isSubmitting: false,
+  activePreviewValues: null,
+  activePreviewDesa: '',
 };
 
 const elements = {
@@ -289,7 +291,9 @@ function bindEvents() {
     elements.downloadDocxBtn.addEventListener('click', handleDownloadDocx);
   }
   if (elements.modalDownloadDocxBtn) {
-    elements.modalDownloadDocxBtn.addEventListener('click', handleDownloadDocx);
+    elements.modalDownloadDocxBtn.addEventListener('click', () =>
+      handleDownloadDocx(state.activePreviewValues, state.activePreviewDesa)
+    );
   }
   if (elements.printContractBtn) {
     elements.printContractBtn.addEventListener('click', () => window.print());
@@ -677,7 +681,7 @@ function setSubmittingState(isSubmitting) {
   });
 }
 
-function showStatusAlert({ type, title, message, linkUrl, linkLabel, links }) {
+function showStatusAlert({ type, title, message, linkUrl, linkLabel, links, actions }) {
   const alertEl = elements.statusAlert;
   alertEl.className = `alert is-${type}`;
   alertEl.innerHTML = '';
@@ -751,6 +755,28 @@ function showStatusAlert({ type, title, message, linkUrl, linkLabel, links }) {
       linksWrap.appendChild(link);
     });
     content.appendChild(linksWrap);
+  }
+
+  if (Array.isArray(actions) && actions.length > 0) {
+    const actionsWrap = document.createElement('div');
+    actionsWrap.className = 'alert-actions';
+    actions.forEach((act) => {
+      if (act.href) {
+        const a = document.createElement('a');
+        a.href = act.href;
+        a.className = act.className || 'btn-secondary btn-sm btn-link';
+        a.textContent = act.label;
+        actionsWrap.appendChild(a);
+      } else if (typeof act.onClick === 'function') {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = act.className || 'btn-secondary btn-sm';
+        btn.textContent = act.label;
+        btn.addEventListener('click', act.onClick);
+        actionsWrap.appendChild(btn);
+      }
+    });
+    content.appendChild(actionsWrap);
   }
 
   alertEl.append(icon, content);
@@ -888,6 +914,35 @@ async function handleFormSubmit(event) {
 
     const result = await submitToWebhook(payload);
 
+    const submittedValues = getContractTemplateValues();
+    const submittedRecord = {
+      timestamp: result.timestamp || new Date().toLocaleString('id-ID'),
+      kecamatan: payload.kecamatan,
+      namaDesa: payload.namaDesa,
+      kepalaDesa: payload.kepalaDesa,
+      hpKepalaDesa: payload.hpKepalaDesa,
+      alamatKantor: payload.alamatKantor,
+      emailDesa: payload.emailDesa,
+      namaPendamping: payload.namaPendamping,
+      hpPendamping: payload.hpPendamping,
+      namaOperator: payload.namaOperator,
+      hpOperator: payload.hpOperator,
+      fileUrl: result.fileUrl || '',
+      contractUrl: result.contractUrl || '',
+      nomorDesa: contractData.nomorDesa || '',
+      nomorPenyedia: contractData.nomorPenyedia || '',
+      tanggalPerjanjian: contractData.tanggalPerjanjian || '',
+      tempatPerjanjian: contractData.tempatPerjanjian || '',
+      nomorPerdes: contractData.nomorPerdes || '',
+      kodeRekening: contractData.kodeRekening || '',
+      sumberDana: contractData.sumberDana || '',
+      contractData: contractData,
+    };
+
+    if (window.MATA_KUAAT_SHARED) {
+      window.MATA_KUAAT_SHARED.saveLocalContractCache(submittedRecord);
+    }
+
     elements.form.reset();
     populateDesaDropdown('');
     setDefaultContractDates();
@@ -913,6 +968,23 @@ async function handleFormSubmit(event) {
       title: 'Pendaftaran & Kontrak Berhasil Dikirim',
       message: `Data Desa ${submittedDesa} (Kecamatan ${submittedKecamatan}), bukti transfer, dan dokumen kontrak telah tersimpan ke Google Sheets dan Google Drive.`,
       links: successLinks,
+      actions: [
+        {
+          label: 'Pratinjau & Cetak PDF Kontrak Ini',
+          className: 'btn-primary btn-sm',
+          onClick: () => openContractModalWithValues(submittedValues, submittedDesa),
+        },
+        {
+          label: 'Download .docx Kontrak Ini',
+          className: 'btn-secondary btn-sm',
+          onClick: () => handleDownloadDocx(submittedValues, submittedDesa),
+        },
+        {
+          label: 'Lihat Semua Kontrak',
+          className: 'btn-secondary btn-sm btn-link',
+          href: 'kontrak.html',
+        },
+      ],
     });
   } catch (error) {
     showStatusAlert({
@@ -1163,10 +1235,24 @@ async function generateContractDocxBlob() {
   });
 }
 
-async function handleDownloadDocx() {
+async function handleDownloadDocx(customValues, customDesaName) {
   try {
+    const values =
+      customValues && !(customValues instanceof Event)
+        ? customValues
+        : getContractTemplateValues();
+    const desaName =
+      typeof customDesaName === 'string' && customDesaName
+        ? customDesaName
+        : elements.namaDesa.value.trim() || 'Desa';
+    if (window.MATA_KUAAT_SHARED) {
+      await window.MATA_KUAAT_SHARED.downloadContractDocxFromValues(
+        values,
+        desaName
+      );
+      return;
+    }
     const blob = await generateContractDocxBlob();
-    const desaName = elements.namaDesa.value.trim() || 'Desa';
     const safeDesa = desaName.replace(/[^a-zA-Z0-9_-]+/g, '_');
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -1326,11 +1412,21 @@ function renderContractPreviewHtml() {
   `;
 }
 
-function openContractModal() {
+function openContractModalWithValues(values, desaName) {
   if (!elements.contractModal || !elements.contractPreviewDocument) return;
-  elements.contractPreviewDocument.innerHTML = renderContractPreviewHtml();
+  state.activePreviewValues = values;
+  state.activePreviewDesa = desaName || 'Desa';
+  elements.contractPreviewDocument.innerHTML = window.MATA_KUAAT_SHARED
+    ? window.MATA_KUAAT_SHARED.buildContractHtml(values)
+    : renderContractPreviewHtml();
   elements.contractModal.classList.remove('is-hidden');
   document.body.style.overflow = 'hidden';
+}
+
+function openContractModal() {
+  const values = getContractTemplateValues();
+  const desaName = elements.namaDesa.value.trim() || 'Desa';
+  openContractModalWithValues(values, desaName);
 }
 
 function closeContractModal() {

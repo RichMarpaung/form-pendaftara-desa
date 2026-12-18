@@ -34,19 +34,37 @@ const SHEET_HEADERS = [
   'Nomor Perdes APBDes',
   'Kode Rekening',
   'Sumber Dana',
+  'Data Kontrak JSON',
 ];
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
- * Endpoint GET untuk memverifikasi status aktif Web App.
+ * Endpoint GET untuk memverifikasi status aktif Web App atau mengambil daftar kontrak (?action=list).
  */
-function doGet() {
-  return createJsonResponse_({
-    result: 'success',
-    status: 'active',
-    message: 'Webhook Formulir Pendaftaran Desa Kabupaten Mamuju Tengah siap menerima data.',
-  });
+function doGet(e) {
+  try {
+    const action = e && e.parameter ? String(e.parameter.action || '').trim() : '';
+    if (action === 'list') {
+      const items = listContractsFromSheet_();
+      return createJsonResponse_({
+        result: 'success',
+        count: items.length,
+        items: items,
+      });
+    }
+
+    return createJsonResponse_({
+      result: 'success',
+      status: 'active',
+      message: 'Webhook Formulir Pendaftaran Desa Kabupaten Mamuju Tengah siap menerima data.',
+    });
+  } catch (error) {
+    return createJsonResponse_({
+      result: 'error',
+      message: error.message || 'Gagal membaca data kontrak.',
+    });
+  }
 }
 
 /**
@@ -104,6 +122,7 @@ function doPost(e) {
       cd.nomorPerdes || '',
       cd.kodeRekening || '',
       cd.sumberDana || '',
+      JSON.stringify(validatedData.rawContractData || {}),
     ]);
 
     return createJsonResponse_({
@@ -210,14 +229,18 @@ function validatePayload_(payload) {
     payload.contractData && typeof payload.contractData === 'object'
       ? payload.contractData
       : {};
+  const sanitizedFullContract = {};
+  Object.keys(rawContractData).forEach((key) => {
+    sanitizedFullContract[key] = sanitizeText_(rawContractData[key]);
+  });
   const contractData = {
-    nomorDesa: sanitizeText_(rawContractData.nomorDesa),
-    nomorPenyedia: sanitizeText_(rawContractData.nomorPenyedia),
-    tanggalPerjanjian: sanitizeText_(rawContractData.tanggalPerjanjian),
-    tempatPerjanjian: sanitizeText_(rawContractData.tempatPerjanjian),
-    nomorPerdes: sanitizeText_(rawContractData.nomorPerdes),
-    kodeRekening: sanitizeText_(rawContractData.kodeRekening),
-    sumberDana: sanitizeText_(rawContractData.sumberDana),
+    nomorDesa: sanitizedFullContract.nomorDesa || '',
+    nomorPenyedia: sanitizedFullContract.nomorPenyedia || '',
+    tanggalPerjanjian: sanitizedFullContract.tanggalPerjanjian || '',
+    tempatPerjanjian: sanitizedFullContract.tempatPerjanjian || '',
+    nomorPerdes: sanitizedFullContract.nomorPerdes || '',
+    kodeRekening: sanitizedFullContract.kodeRekening || '',
+    sumberDana: sanitizedFullContract.sumberDana || '',
   };
 
   let contractFileBytes = null;
@@ -259,6 +282,7 @@ function validatePayload_(payload) {
     fileMimeType: normalizedMime,
     originalFileName: String(file.name),
     contractData: contractData,
+    rawContractData: sanitizedFullContract,
     contractFileBytes: contractFileBytes,
     contractFileName: contractFileName,
   };
@@ -410,4 +434,77 @@ function createJsonResponse_(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(
     ContentService.MimeType.JSON
   );
+}
+
+/**
+ * Mengambil seluruh baris data pendaftaran & kontrak dari Google Sheets (terbaru di atas).
+ */
+function listContractsFromSheet_() {
+  const sheet = getTargetSheet_();
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow <= 1 || lastCol === 0) {
+    return [];
+  }
+
+  const values = sheet.getRange(1, 1, lastRow, lastCol).getDisplayValues();
+  const headers = values[0].map((h) => String(h || '').trim());
+  const items = [];
+
+  const colIndex = (name, fallbackIdx) => {
+    const idx = headers.indexOf(name);
+    return idx !== -1 ? idx : fallbackIdx;
+  };
+
+  for (let r = values.length - 1; r >= 1; r--) {
+    const row = values[r];
+    if (row.every((cell) => String(cell || '').trim() === '')) {
+      continue;
+    }
+
+    const getCell = (name, fallbackIdx) => {
+      const idx = colIndex(name, fallbackIdx);
+      return idx >= 0 && idx < row.length ? String(row[idx] || '').trim() : '';
+    };
+
+    let parsedContractData = {};
+    const rawJson = getCell('Data Kontrak JSON', 20);
+    if (rawJson) {
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (parsed && typeof parsed === 'object') {
+          parsedContractData = parsed;
+        }
+      } catch (err) {
+        parsedContractData = {};
+      }
+    }
+
+    items.push({
+      rowNumber: r + 1,
+      timestamp: getCell('Timestamp', 0),
+      kecamatan: getCell('Kecamatan', 1),
+      namaDesa: getCell('Nama Desa', 2),
+      kepalaDesa: getCell('Nama Kepala Desa', 3),
+      hpKepalaDesa: getCell('No. HP Kepala Desa', 4),
+      alamatKantor: getCell('Alamat Kantor Desa', 5),
+      emailDesa: getCell('Email Resmi Desa', 6),
+      namaPendamping: getCell('Nama Pendamping (Sekretaris)', 7),
+      hpPendamping: getCell('No. HP Pendamping (Sekretaris)', 8),
+      namaOperator: getCell('Nama Operator', 9),
+      hpOperator: getCell('No. HP Operator', 10),
+      fileUrl: getCell('Link Bukti Transfer (Drive)', 11) || getCell('Link File Google Drive', 11),
+      contractUrl: getCell('Link Kontrak .docx (Drive)', 12),
+      nomorDesa: getCell('Nomor Surat Desa', 13),
+      nomorPenyedia: getCell('Nomor Surat Penyedia', 14),
+      tanggalPerjanjian: getCell('Tanggal Perjanjian', 15),
+      tempatPerjanjian: getCell('Tempat Perjanjian', 16),
+      nomorPerdes: getCell('Nomor Perdes APBDes', 17),
+      kodeRekening: getCell('Kode Rekening', 18),
+      sumberDana: getCell('Sumber Dana', 19),
+      contractData: parsedContractData,
+    });
+  }
+
+  return items;
 }

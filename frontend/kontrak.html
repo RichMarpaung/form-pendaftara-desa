@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Daftar semua kontrak dan surat perjanjian kerja sama desa kegiatan MATA KUAAT Kabupaten Mamuju Tengah — pratinjau, cetak PDF, dan download .docx."
+  />
+  <title>Daftar Semua Kontrak — MATA KUAAT Sinergi Desa Digital</title>
+  <link rel="icon" href="assets/logo-matakuaat.jpg" type="image/jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <main class="container container-wide">
+      <nav class="top-nav" aria-label="Navigasi Utama">
+        <a href="index.html" class="top-nav-link">Formulir Pendaftaran</a>
+        <a href="kontrak.html" class="top-nav-link is-active" aria-current="page">
+          Daftar Semua Kontrak
+        </a>
+      </nav>
+
+      <header class="form-header">
+        <div class="brand-logo-wrap">
+          <img
+            src="assets/logo-matakuaat.jpg"
+            alt="Logo MATA KUAAT — Sinergi Desa Digital"
+            width="1024"
+            height="341"
+            class="brand-logo"
+          />
+        </div>
+        <h1 class="form-title">Daftar Semua Kontrak Desa</h1>
+        <p class="form-subtitle">
+          Lihat seluruh surat perjanjian yang telah dikirim, cetak ulang ke <strong>PDF</strong>, atau unduh file <strong>.docx</strong> kapan saja.
+        </p>
+      </header>
+
+      <section class="card">
+        <div id="contractsAlert" class="alert is-hidden" role="status" aria-live="polite"></div>
+
+        <div class="contracts-toolbar">
+          <div class="contracts-search-wrap">
+            <input
+              type="search"
+              id="searchInput"
+              class="form-control"
+              placeholder="Cari nama desa, kecamatan, kepala desa, atau nomor surat..."
+              aria-label="Cari kontrak desa"
+            />
+          </div>
+          <div class="contracts-filter-wrap">
+            <select id="kecamatanFilter" class="form-control" aria-label="Filter kecamatan">
+              <option value="">Semua Kecamatan</option>
+              <option value="Tobadak">Kecamatan Tobadak</option>
+              <option value="Topoyo">Kecamatan Topoyo</option>
+              <option value="Budong-Budong">Kecamatan Budong-Budong</option>
+              <option value="Karossa">Kecamatan Karossa</option>
+              <option value="Pangale">Kecamatan Pangale</option>
+            </select>
+          </div>
+          <button type="button" id="refreshBtn" class="btn-secondary btn-sm">
+            Muat Ulang
+          </button>
+        </div>
+
+        <p id="contractsSummary" class="contracts-summary">Memuat daftar kontrak...</p>
+
+        <div id="contractsList" class="contracts-list"></div>
+      </section>
+
+      <footer class="page-footer">
+        <p>MATA KUAAT &mdash; Sinergi Desa Digital &bull; Kabupaten Mamuju Tengah</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Modal Pratinjau & Cetak Kontrak -->
+  <div
+    id="contractModal"
+    class="contract-modal is-hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="contractModalTitle"
+  >
+    <div class="contract-modal-backdrop" id="contractModalBackdrop"></div>
+    <div class="contract-modal-dialog">
+      <div class="contract-modal-header">
+        <h2 id="contractModalTitle" class="contract-modal-title">
+          Pratinjau Surat Perjanjian Kerja Sama
+        </h2>
+        <div class="contract-modal-actions">
+          <button type="button" id="modalDownloadDocxBtn" class="btn-secondary btn-sm">
+            Download .docx
+          </button>
+          <button type="button" id="printContractBtn" class="btn-primary btn-sm">
+            Cetak / Simpan PDF
+          </button>
+          <button
+            type="button"
+            id="closeContractModalBtn"
+            class="btn-close-modal"
+            aria-label="Tutup pratinjau kontrak"
+          >
+            &times;
+          </button>
+        </div>
+      </div>
+      <div class="contract-modal-body">
+        <article id="contractPreviewDocument" class="contract-paper"></article>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="template-data.js"></script>
+  <script src="contract-shared.js"></script>
+  <script src="kontrak.js"></script>
+</body>
+</html>
