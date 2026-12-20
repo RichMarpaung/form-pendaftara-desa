@@ -50,9 +50,18 @@ window.MATA_KUAAT_SHARED = (function () {
 
   function getIndonesianDayName(dateStr) {
     if (!dateStr) return '……………';
-    const parts = String(dateStr).split('-').map(Number);
-    if (parts.length !== 3 || parts.some(Number.isNaN)) return '……………';
-    const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+    const str = String(dateStr).trim();
+    let year, month, day;
+    if (str.includes('/')) {
+      const parts = str.split('/').map((s) => Number(s.trim()));
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return '……………';
+      [day, month, year] = parts;
+    } else {
+      const parts = str.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return '……………';
+      [year, month, day] = parts;
+    }
+    const dateObj = new Date(year, month - 1, day);
     return INDONESIAN_DAYS[dateObj.getDay()] || '……………';
   }
 
@@ -99,6 +108,12 @@ window.MATA_KUAAT_SHARED = (function () {
       cd.tanggalPerjanjian || r.tanggalPerjanjian,
       '… / … / 2026'
     );
+    const formattedTanggalPerjanjian = formatDateIndo(
+      tanggalPerjanjian,
+      '… / … / 2026'
+    );
+    const computedHari =
+      cd.hariPerjanjian || getIndonesianDayName(formattedTanggalPerjanjian);
 
     return {
       kecamatanUpper: kecamatan ? kecamatan.toUpperCase() : '………………',
@@ -112,8 +127,8 @@ window.MATA_KUAAT_SHARED = (function () {
       namaOperator: namaOperator || '..............................',
       nomorDesa: pick(cd.nomorDesa || r.nomorDesa, '…………'),
       nomorPenyedia: pick(cd.nomorPenyedia || r.nomorPenyedia, '…………'),
-      hariPerjanjian: pick(cd.hariPerjanjian, '……………'),
-      tanggalPerjanjian: formatDateIndo(tanggalPerjanjian, '… / … / 2026'),
+      hariPerjanjian: pick(computedHari, '……………'),
+      tanggalPerjanjian: formattedTanggalPerjanjian,
       tempatPerjanjian: pick(
         cd.tempatPerjanjian || r.tempatPerjanjian,
         tempatDefault
