@@ -93,7 +93,7 @@
       const data = await response.json();
 
       if (data && data.result === 'success' && Array.isArray(data.items)) {
-        state.allItems = mergeWithLocalCache(data.items);
+        state.allItems = data.items;
         if (state.allItems.length === 0) {
           els.summary.textContent = 'Belum ada kontrak yang tersimpan.';
         }
