@@ -6,7 +6,7 @@
  */
 window.MATA_KUAAT_SHARED = (function () {
   const WEBHOOK_URL =
-    'https://script.google.com/macros/s/AKfycbycf7zLVTc_1HrumwWKtg3xTrW_Sa0x7kWZZaz7ryi2WcDGtAlpOesvZjBNOFGgOzG0/exec';
+    'https://script.google.com/macros/s/AKfycbxleNmZ6eHXKHZMXHaeFm3kKWctAF4Eg_EBd6XSNNF7kvhLON3HyVzvp7eWob66mdpa/exec';
 
   const LOCAL_CACHE_KEY = 'matakuaat_contracts_cache_v1';
 

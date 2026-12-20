@@ -5,7 +5,7 @@
  * Ganti nilai WEBHOOK_URL dengan URL Web App hasil deployment Google Apps Script.
  */
 const APP_CONFIG = {
-  WEBHOOK_URL: 'https://script.google.com/macros/s/AKfycbz-MF4Lsde2whsRdWeVcDby66K7sGG9S2YpF5RB1lWQHGyUVa9hnSRwvJ1FrMIcXnR5/exec',
+  WEBHOOK_URL: 'https://script.google.com/macros/s/AKfycbxleNmZ6eHXKHZMXHaeFm3kKWctAF4Eg_EBd6XSNNF7kvhLON3HyVzvp7eWob66mdpa/exec',
   MAX_FILE_SIZE_BYTES: 10 * 1024 * 1024, // 10 MB
   ALLOWED_EXTENSIONS: ['jpg', 'jpeg', 'png', 'pdf'],
   ALLOWED_MIME_TYPES: ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'],
