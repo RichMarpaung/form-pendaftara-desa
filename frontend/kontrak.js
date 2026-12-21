@@ -241,16 +241,6 @@
         actions.appendChild(driveContractLink);
       }
 
-      if (item.fileUrl) {
-        const driveProofLink = document.createElement('a');
-        driveProofLink.href = item.fileUrl;
-        driveProofLink.target = '_blank';
-        driveProofLink.rel = 'noopener noreferrer';
-        driveProofLink.className = 'btn-secondary btn-sm btn-link';
-        driveProofLink.textContent = 'Bukti Transfer';
-        actions.appendChild(driveProofLink);
-      }
-
       card.append(header, meta, actions);
       fragment.appendChild(card);
     });
