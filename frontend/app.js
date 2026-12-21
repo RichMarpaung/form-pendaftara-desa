@@ -560,11 +560,7 @@ function validateFormFields() {
 
   const kecamatan = elements.kecamatan.value.trim();
   const namaDesa = elements.namaDesa.value.trim();
-  const kepalaDesa = elements.kepalaDesa.value.trim();
-  const alamatKantor = elements.alamatKantor.value.trim();
   const emailDesa = elements.emailDesa.value.trim();
-  const namaPendamping = elements.namaPendamping.value.trim();
-  const namaOperator = elements.namaOperator.value.trim();
 
   if (!kecamatan || !WILAYAH_MAMUJU_TENGAH[kecamatan]) {
     markInvalid('kecamatan', elements.kecamatan, 'Silakan pilih Kecamatan.');
@@ -579,54 +575,13 @@ function validateFormFields() {
     markInvalid('namaDesa', elements.namaDesa, 'Silakan pilih Nama Desa.');
   }
 
-  if (kepalaDesa.length < 3) {
-    markInvalid(
-      'kepalaDesa',
-      elements.kepalaDesa,
-      'Nama Kepala Desa wajib diisi (minimal 3 karakter).'
-    );
-  }
-
-  if (!alamatKantor) {
-    markInvalid(
-      'alamatKantor',
-      elements.alamatKantor,
-      'Alamat Kantor Desa wajib diisi.'
-    );
-  }
-
-  if (!emailDesa) {
-    markInvalid('emailDesa', elements.emailDesa, 'Email Resmi Desa wajib diisi.');
-  } else if (!EMAIL_PATTERN.test(emailDesa)) {
+  if (emailDesa && !EMAIL_PATTERN.test(emailDesa)) {
     markInvalid(
       'emailDesa',
       elements.emailDesa,
       'Format email tidak valid. Contoh: pemdes@mamujutengahkab.go.id'
     );
   }
-
-  if (namaPendamping.length < 3) {
-    markInvalid(
-      'namaPendamping',
-      elements.namaPendamping,
-      'Nama Pendamping (Sekretaris) wajib diisi (minimal 3 karakter).'
-    );
-  }
-
-  if (namaOperator.length < 3) {
-    markInvalid(
-      'namaOperator',
-      elements.namaOperator,
-      'Nama Operator wajib diisi (minimal 3 karakter).'
-    );
-  }
-
-  PHONE_FIELDS.forEach(({ key, label }) => {
-    const input = elements[key];
-    if (!input.value.trim()) {
-      markInvalid(key, input, `${label} wajib diisi.`);
-    }
-  });
 
   if (firstInvalidElement) {
     firstInvalidElement.focus();

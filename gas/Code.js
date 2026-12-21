@@ -201,25 +201,8 @@ function validatePayload_(payload) {
 
   if (!kecamatan) throw new Error('Kecamatan wajib diisi.');
   if (!namaDesa) throw new Error('Nama Desa wajib diisi.');
-  if (!kepalaDesa) throw new Error('Nama Kepala Desa wajib diisi.');
-  if (!hpKepalaDesa) {
-    throw new Error('No. HP Kepala Desa wajib diisi.');
-  }
-  if (!alamatKantor) throw new Error('Alamat Kantor Desa wajib diisi.');
-  if (!emailDesa || !EMAIL_REGEX.test(emailDesa)) {
+  if (emailDesa && !EMAIL_REGEX.test(emailDesa)) {
     throw new Error('Format Email Resmi Desa tidak valid.');
-  }
-  if (!namaPendamping) {
-    throw new Error('Nama Pendamping (Sekretaris) wajib diisi.');
-  }
-  if (!hpPendamping) {
-    throw new Error('No. HP Pendamping (Sekretaris) wajib diisi.');
-  }
-  if (!namaOperator) {
-    throw new Error('Nama Operator wajib diisi.');
-  }
-  if (!hpOperator) {
-    throw new Error('No. HP Operator wajib diisi.');
   }
 
   let decodedBytes = null;
