@@ -244,7 +244,7 @@ window.MATA_KUAAT_SHARED = (function () {
           </tr>
           <tr>
             <td>Bimtek dan pendampingan operator</td>
-            <td>Dua peserta per desa, dua sesi pelatihan dan dua kunjungan pendampingan. Bukti berupa daftar hadir, hasil latihan dan laporan kunjungan.</td>
+            <td>Dua peserta per desa, satu sesi pelatihan Utama dan layanan online dan offline. Bukti berupa daftar hadir dan Dokumentasi.</td>
           </tr>
           <tr>
             <td>Operasional dan pemeliharaan</td>
@@ -274,10 +274,10 @@ window.MATA_KUAAT_SHARED = (function () {
       </p>
       <p class="contract-subheading">2. Tata cara pembayaran</p>
       <p>
-        Rencana pembayaran satu kali sebesar 100% di awal hanya dapat digunakan setelah dasar yang membolehkan pembayaran tersebut untuk objek dan sumber dana ini diverifikasi.
+        Rencana pembayaran satu kali sebesar 100% di awal hanya dapat digunakan setelah Penandatanganan Surat Perjanjian Kerjasama.
       </p>
       <p>
-        Penyedia mengajukan tagihan dengan melampirkan perjanjian ini, invoice, rencana kerja, dokumen perpajakan serta jaminan apabila dipersyaratkan. Pembayaran dilakukan ke rekening PT. Tri Alpha Tanniewa pada Bank SulSelBar nomor 1300030000008325, sejak dokumen lengkap dan terverifikasi, dengan memperhatikan ketentuan pembayaran di atas.
+        Penyedia mengajukan tagihan dengan melampirkan perjanjian ini, invoice, rencana kerja. Pembayaran dilakukan ke rekening PT. Tri Alpha Tanniewa pada Bank SulSelBar nomor 1300030000008325, sejak dokumen lengkap dan terverifikasi, dengan memperhatikan ketentuan pembayaran di atas.
       </p>
       <p class="contract-subheading">3. Pemeriksaan dan tindak lanjut</p>
       <p>
