@@ -389,6 +389,265 @@ window.MATA_KUAAT_SHARED = (function () {
     }
   }
 
+  function isVerifiedStatus(statusStr) {
+    const s = String(statusStr || '').trim().toLowerCase();
+    if (!s) return false;
+    return (
+      s.includes('terverifikasi') ||
+      s.includes('verified') ||
+      s.includes('disetujui') ||
+      s.includes('setuju') ||
+      s.includes('lunas') ||
+      s === 'ok'
+    );
+  }
+
+  function recordToKuitansiValues(record) {
+    const base = recordToTemplateValues(record);
+    return {
+      nomorKuitansi: '…………',
+      namaDesa: base.namaDesa,
+      kecamatan: base.kecamatan,
+      nomorDesa: base.nomorDesa,
+      tanggalPerjanjian: base.tanggalPerjanjian,
+      nomorTagihan: '…………',
+      tanggalBayar: base.tanggalPerjanjian,
+      bankBayar: 'Bank SulSelBar',
+      referensiBayar: '…………',
+      tempatPerjanjian: base.tempatPerjanjian,
+      kepalaDesa: base.kepalaDesa,
+    };
+  }
+
+  function buildKuitansiHtml(values) {
+    const v = values || {};
+    const e = (key) => escapeHtml(v[key] !== undefined ? v[key] : '');
+
+    return `
+      <div style="text-align: center; border-bottom: 3px double #111827; padding-bottom: 10px; margin-bottom: 14px;">
+        <h3 style="margin: 0; font-size: 13pt; font-weight: 700;">PT. TRI ALPHA TANNIEWA</h3>
+        <p style="margin: 4px 0 2px; font-size: 12pt; font-weight: 700; text-align: center;">KUITANSI PEMBAYARAN</p>
+        <p style="margin: 0; font-size: 10.5pt; font-weight: 700; text-align: center;">Nomor : ${e('nomorKuitansi')}</p>
+      </div>
+
+      <p>
+        Telah diterima dari Pemerintah Desa ${e('namaDesa')}, Kecamatan ${e('kecamatan')}, Kabupaten Mamuju Tengah, melalui transfer bank/Tunai, sejumlah:
+      </p>
+
+      <div style="margin: 10px 0; padding: 10px 14px; border: 1px solid #334155; background-color: #f8fafc;">
+        <p style="margin: 0 0 4px; font-size: 13pt; font-weight: 700; text-align: left;">Rp14.880.180</p>
+        <p style="margin: 0; font-style: italic; text-align: left;">(Empat belas juta delapan ratus delapan puluh ribu seratus delapan puluh rupiah)</p>
+      </div>
+
+      <p>
+        Untuk pembayaran penyediaan dan implementasi Aplikasi MATA KUAAT bagi Desa ${e('namaDesa')}, sesuai Surat Perjanjian Kerja Sama Nomor ${e('nomorDesa')} tanggal ${e('tanggalPerjanjian')} dan tagihan Nomor ${e('nomorTagihan')}.
+      </p>
+
+      <table class="contract-table">
+        <thead>
+          <tr>
+            <th>Rincian pembayaran</th>
+            <th style="width: 32%; text-align: right;">Jumlah</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Nilai tagihan bruto termasuk PPN</td>
+            <td style="text-align: right;">Rp17.000.000</td>
+          </tr>
+          <tr>
+            <td>Dikurangi PPN yang dipungut desa</td>
+            <td style="text-align: right;">Rp1.684.685</td>
+          </tr>
+          <tr>
+            <td>Dikurangi PPh Pasal 23 atas jasa</td>
+            <td style="text-align: right;">Rp286.486</td>
+          </tr>
+          <tr>
+            <td>Dikurangi PPh Pasal 23 atas royalti A1</td>
+            <td style="text-align: right;">Rp148.649</td>
+          </tr>
+          <tr>
+            <td><strong>Jumlah bersih diterima penyedia</strong></td>
+            <td style="text-align: right;"><strong>Rp14.880.180</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        Tanggal transfer/Tunai: ${e('tanggalBayar')} &bull; Bank: ${e('bankBayar')} &bull; Nomor referensi transfer: ${e('referensiBayar')}
+      </p>
+      <p>
+        Tempat dan Tanggal : ${e('tempatPerjanjian')}, ${e('tanggalPerjanjian')}
+      </p>
+
+      <table class="contract-sign-table">
+        <tr>
+          <td>
+            Yang membayarkan<br />
+            Pemerintah Desa ${e('namaDesa')}
+            <div class="contract-sign-space"></div>
+            ( ${e('kepalaDesa')} )
+          </td>
+          <td>
+            Yang menerima<br />
+            PT. Tri Alpha Tanniewa
+            <div class="contract-sign-space"></div>
+            <strong>Adam M Tanniewa</strong><br />
+            Direktur
+          </td>
+        </tr>
+      </table>
+    `;
+  }
+
+  async function downloadKuitansiDocx(values, desaName) {
+    if (typeof JSZip === 'undefined') {
+      throw new Error('Pustaka JSZip belum termuat. Periksa koneksi internet Anda.');
+    }
+    if (!window.KUITANSI_TEMPLATE_BASE64) {
+      throw new Error('Template kuitansi (.docx) tidak ditemukan.');
+    }
+
+    const zipBytes = base64ToUint8Array(window.KUITANSI_TEMPLATE_BASE64);
+    const zip = await JSZip.loadAsync(zipBytes);
+    const docFile = zip.file('word/document.xml');
+    if (!docFile) {
+      throw new Error('Struktur template kuitansi .docx tidak valid.');
+    }
+
+    let docXml = await docFile.async('string');
+    Object.keys(values).forEach((key) => {
+      const token = `{{${key}}}`;
+      docXml = docXml.split(token).join(escapeXml(values[key]));
+    });
+
+    zip.file('word/document.xml', docXml);
+    const blob = await zip.generateAsync({
+      type: 'blob',
+      mimeType:
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+    const safeDesa = (desaName || 'Desa').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Kuitansi_MATA_KUAAT_${safeDesa}.docx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function buildRabHtml(values) {
+    const v = values || {};
+    const e = (key) => escapeHtml(v[key] !== undefined ? v[key] : '');
+
+    return `
+      <div style="border-bottom: 3px double #111827; padding-bottom: 10px; margin-bottom: 14px;">
+        <p style="margin: 0; font-weight: 700; text-align: left;">PT. TRI ALPHA TANNIEWA</p>
+        <h3 style="margin: 4px 0 2px; font-size: 13pt; font-weight: 700;">Rencana Anggaran Biaya | Aplikasi MATA KUAAT</h3>
+        <p style="margin: 0; font-size: 10pt; text-align: left;">Kabupaten Mamuju Tengah &bull; Implementasi per desa &bull; Masa layanan 12 bulan</p>
+      </div>
+
+      <p style="margin-bottom: 2px;"><strong>Desa / Kecamatan :</strong> ${e('namaDesa')} / ${e('kecamatan')}</p>
+      <p style="margin-bottom: 2px;"><strong>Nomor perjanjian :</strong> ${e('nomorDesa')}</p>
+      <p style="margin-bottom: 12px;"><strong>Tahun anggaran :</strong> ${e('tahunAnggaran')}</p>
+
+      <table class="contract-table">
+        <thead>
+          <tr>
+            <th style="width: 8%;">No.</th>
+            <th>Ruang lingkup pekerjaan</th>
+            <th style="width: 24%; text-align: right;">Jumlah (Rp)</th>
+            <th style="width: 14%; text-align: right;">Porsi (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>Registrasi dan konfigurasi desa</td><td style="text-align: right;">Rp1.300.000</td><td style="text-align: right;">7,6%</td></tr>
+          <tr><td>2</td><td>Penataan data dan aktivasi layanan web</td><td style="text-align: right;">Rp1.560.000</td><td style="text-align: right;">9,2%</td></tr>
+          <tr><td>3</td><td>Pengembangan aplikasi versi Android</td><td style="text-align: right;">Rp1.800.000</td><td style="text-align: right;">10,6%</td></tr>
+          <tr><td>4</td><td>Bimtek dan pendampingan operator</td><td style="text-align: right;">Rp3.140.000</td><td style="text-align: right;">18,5%</td></tr>
+          <tr><td>5</td><td>Operasional dan pemeliharaan</td><td style="text-align: right;">Rp7.400.000</td><td style="text-align: right;">43,5%</td></tr>
+          <tr><td>6</td><td>Transisi dan serah terima</td><td style="text-align: right;">Rp1.800.000</td><td style="text-align: right;">10,6%</td></tr>
+          <tr>
+            <td colspan="2"><strong>TOTAL BRUTO PER DESA</strong></td>
+            <td style="text-align: right;"><strong>Rp17.000.000</strong></td>
+            <td style="text-align: right;"><strong>100,0%</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h4 class="contract-section-heading">Rincian Pajak dalam Total Bruto</h4>
+      <table class="contract-table">
+        <tbody>
+          <tr><td>Harga sebelum PPN</td><td style="width: 30%; text-align: right;">Rp15.315.315</td></tr>
+          <tr><td>PPN dalam tagihan (dipungut desa)</td><td style="text-align: right;">Rp1.684.685</td></tr>
+          <tr><td>PPh Pasal 23 atas jasa (2%)</td><td style="text-align: right;">Rp286.486</td></tr>
+          <tr><td>PPh Pasal 23 atas royalti A1 (15%)</td><td style="text-align: right;">Rp148.649</td></tr>
+          <tr><td><strong>Transfer bersih kepada penyedia</strong></td><td style="text-align: right;"><strong>Rp14.880.180</strong></td></tr>
+        </tbody>
+      </table>
+
+      <table class="contract-sign-table">
+        <tr>
+          <td>
+            <strong>Pihak Pertama</strong><br />
+            Desa ${e('namaDesa')}
+            <div class="contract-sign-space"></div>
+            ( ${e('kepalaDesa')} )<br />
+            Kepala Desa
+          </td>
+          <td>
+            <strong>Pihak Kedua</strong><br />
+            PT. Tri Alpha Tanniewa
+            <div class="contract-sign-space"></div>
+            <strong>ADAM M TANNIEWA</strong><br />
+            Direktur
+          </td>
+        </tr>
+      </table>
+    `;
+  }
+
+  async function downloadRabXlsx(values, desaName) {
+    if (typeof JSZip === 'undefined') {
+      throw new Error('Pustaka JSZip belum termuat. Periksa koneksi internet Anda.');
+    }
+    if (!window.RAB_TEMPLATE_BASE64) {
+      throw new Error('Template RAB (.xlsx) tidak ditemukan.');
+    }
+
+    const zipBytes = base64ToUint8Array(window.RAB_TEMPLATE_BASE64);
+    const zip = await JSZip.loadAsync(zipBytes);
+    const ssFile = zip.file('xl/sharedStrings.xml');
+    if (!ssFile) {
+      throw new Error('Struktur template RAB .xlsx tidak valid.');
+    }
+
+    let ssXml = await ssFile.async('string');
+    Object.keys(values).forEach((key) => {
+      const token = `{{${key}}}`;
+      ssXml = ssXml.split(token).join(escapeXml(values[key]));
+    });
+
+    zip.file('xl/sharedStrings.xml', ssXml);
+    const blob = await zip.generateAsync({
+      type: 'blob',
+      mimeType:
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const safeDesa = (desaName || 'Desa').replace(/[^a-zA-Z0-9_-]+/g, '_');
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `RAB_MATA_KUAAT_${safeDesa}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return {
     WEBHOOK_URL,
     getIndonesianDayName,
@@ -399,5 +658,11 @@ window.MATA_KUAAT_SHARED = (function () {
     downloadContractDocxFromValues,
     saveLocalContractCache,
     getLocalContractCache,
+    isVerifiedStatus,
+    recordToKuitansiValues,
+    buildKuitansiHtml,
+    downloadKuitansiDocx,
+    buildRabHtml,
+    downloadRabXlsx,
   };
 })();

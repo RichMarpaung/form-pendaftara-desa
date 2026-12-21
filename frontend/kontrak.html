@@ -131,13 +131,13 @@
     <div class="contract-modal-dialog" style="width: min(520px, 100%);">
       <div class="contract-modal-header">
         <h2 id="uploadProofModalTitle" class="contract-modal-title">
-          Upload Bukti Pembayaran
+          Upload MOU Bertanda Tangan &amp; Bukti Pembayaran
         </h2>
         <button
           type="button"
           id="closeUploadProofBtn"
           class="btn-close-modal"
-          aria-label="Tutup modal upload bukti"
+          aria-label="Tutup modal upload dokumen"
         >
           &times;
         </button>
@@ -145,8 +145,20 @@
       <div class="contract-modal-body" style="background-color: #ffffff;">
         <p id="uploadProofTargetLabel" class="section-description"></p>
         <div class="form-group">
+          <label for="modalMouFileInput" class="form-label">
+            MOU yang Sudah Ditandatangani (TTD)
+          </label>
+          <input
+            type="file"
+            id="modalMouFileInput"
+            class="form-control"
+            accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+          />
+          <p class="field-hint">Format: PDF, JPG, JPEG, atau PNG &bull; Maks 10 MB</p>
+        </div>
+        <div class="form-group" style="margin-top: 12px;">
           <label for="modalProofFileInput" class="form-label">
-            Pilih File Bukti Transfer (JPG, JPEG, PNG, PDF &bull; Maks 10 MB)
+            Bukti Pembayaran / Transfer <span class="field-hint" style="display: inline;">(Opsional)</span>
           </label>
           <input
             type="file"
@@ -159,7 +171,7 @@
         <div class="form-actions" style="margin-top: 14px;">
           <button type="button" id="submitModalProofBtn" class="btn-submit">
             <span class="btn-spinner" aria-hidden="true"></span>
-            <span class="btn-text">Kirim Bukti Pembayaran</span>
+            <span class="btn-text">Kirim Dokumen</span>
           </button>
         </div>
       </div>
@@ -168,6 +180,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="template-data.js"></script>
+  <script src="kuitansi-data.js"></script>
+  <script src="rab-data.js"></script>
   <script src="contract-shared.js"></script>
   <script src="kontrak.js"></script>
 </body>

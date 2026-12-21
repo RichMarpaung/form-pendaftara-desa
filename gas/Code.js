@@ -5,6 +5,7 @@ const GAS_CONFIG = {
   DRIVE_FOLDER_ID: '',
   DEFAULT_FOLDER_NAME: 'Bukti Transfer Pendaftaran Desa - Mamuju Tengah',
   CONTRACT_SUBFOLDER_NAME: 'Kontrak Kerja Sama (.docx)',
+  SIGNED_MOU_SUBFOLDER_NAME: 'MOU Bertanda Tangan',
   MAX_FILE_SIZE_BYTES: 10 * 1024 * 1024,
   ALLOWED_MIME_TYPES: ['image/jpeg', 'image/png', 'application/pdf'],
   DOCX_MIME_TYPE:
@@ -35,6 +36,8 @@ const SHEET_HEADERS = [
   'Kode Rekening',
   'Sumber Dana',
   'Data Kontrak JSON',
+  'Link MOU TTD (Drive)',
+  'Status Verifikasi',
 ];
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -87,7 +90,7 @@ function doPost(e) {
     const payload = parseRequestPayload_(e);
     const action = sanitizeText_(payload && payload.action);
 
-    if (action === 'uploadProof') {
+    if (action === 'uploadProof' || action === 'uploadDocuments') {
       return handleUploadProof_(payload);
     }
 
@@ -108,6 +111,9 @@ function doPost(e) {
     );
 
     const cd = validatedData.contractData;
+    const initialStatus = fileUrl
+      ? 'Menunggu Verifikasi'
+      : 'Menunggu MOU TTD & Bukti Bayar';
     ensureSheetHeaders_(sheet);
     sheet.appendRow([
       timestamp,
@@ -131,6 +137,8 @@ function doPost(e) {
       cd.kodeRekening || '',
       cd.sumberDana || '',
       JSON.stringify(validatedData.rawContractData || {}),
+      '',
+      initialStatus,
     ]);
 
     const newRowNumber = sheet.getLastRow();
@@ -518,14 +526,72 @@ function listContractsFromSheet_() {
       kodeRekening: getCell('Kode Rekening', 18),
       sumberDana: getCell('Sumber Dana', 19),
       contractData: parsedContractData,
+      mouSignedUrl: getCell('Link MOU TTD (Drive)', 21),
+      statusVerifikasi: getCell('Status Verifikasi', 22),
     });
   }
 
   return items;
 }
 
+function decodeValidatedUpload_(fileObj, label) {
+  if (!fileObj || typeof fileObj !== 'object' || !fileObj.base64 || !fileObj.name) {
+    throw new Error(`${label} wajib dilampirkan.`);
+  }
+
+  const normalizedMime = normalizeMimeType_(fileObj.mimeType, fileObj.name);
+  if (!GAS_CONFIG.ALLOWED_MIME_TYPES.includes(normalizedMime)) {
+    throw new Error(`Format ${label} tidak diizinkan. Gunakan JPG, JPEG, PNG, atau PDF.`);
+  }
+
+  const rawBase64 = String(fileObj.base64).replace(/^data:[^;]+;base64,/i, '').trim();
+  if (!rawBase64) {
+    throw new Error(`Konten base64 ${label} kosong.`);
+  }
+
+  const decodedBytes = Utilities.base64Decode(rawBase64);
+  if (decodedBytes.length === 0) {
+    throw new Error(`File ${label} tidak valid atau berukuran 0 byte.`);
+  }
+  if (decodedBytes.length > GAS_CONFIG.MAX_FILE_SIZE_BYTES) {
+    throw new Error(`Ukuran ${label} melebihi batas maksimal 10 MB.`);
+  }
+
+  return {
+    fileBytes: decodedBytes,
+    fileMimeType: normalizedMime,
+    originalFileName: String(fileObj.name),
+  };
+}
+
+function saveSignedMouToDrive_(data) {
+  const rootFolder = getOrCreateTargetFolder_();
+  const folder = getOrCreateSubfolder_(
+    rootFolder,
+    GAS_CONFIG.SIGNED_MOU_SUBFOLDER_NAME
+  );
+  const timestampSlug = Utilities.formatDate(
+    new Date(),
+    GAS_CONFIG.TIMEZONE,
+    'yyyyMMdd-HHmmss'
+  );
+  const safeFileName = sanitizeFileName_(
+    `MOU_TTD_${data.kecamatan}_${data.namaDesa}_${timestampSlug}_${data.originalFileName}`
+  );
+
+  const blob = Utilities.newBlob(data.fileBytes, data.fileMimeType, safeFileName);
+  const uploadedFile = folder.createFile(blob);
+
+  uploadedFile.setSharing(
+    DriveApp.Access.ANYONE_WITH_LINK,
+    DriveApp.Permission.VIEW
+  );
+
+  return uploadedFile.getUrl();
+}
+
 /**
- * Mengunggah bukti pembayaran untuk baris MOU/kontrak yang sudah ada di Sheet.
+ * Mengunggah MOU bertanda tangan & bukti pembayaran untuk baris MOU yang sudah ada di Sheet.
  */
 function handleUploadProof_(payload) {
   const rowNumber = Number(payload.rowNumber);
@@ -536,28 +602,10 @@ function handleUploadProof_(payload) {
     throw new Error('Nomor baris kontrak tidak valid. Silakan muat ulang daftar kontrak.');
   }
 
-  const file = payload.file;
-  if (!file || typeof file !== 'object' || !file.base64 || !file.name) {
-    throw new Error('File bukti pembayaran wajib dilampirkan.');
-  }
-
-  const normalizedMime = normalizeMimeType_(file.mimeType, file.name);
-  if (!GAS_CONFIG.ALLOWED_MIME_TYPES.includes(normalizedMime)) {
-    throw new Error('Format file tidak diizinkan. Gunakan JPG, JPEG, PNG, atau PDF.');
-  }
-
-  const rawBase64 = String(file.base64).replace(/^data:[^;]+;base64,/i, '').trim();
-  if (!rawBase64) {
-    throw new Error('Konten file base64 kosong.');
-  }
-
-  const decodedBytes = Utilities.base64Decode(rawBase64);
-  if (decodedBytes.length === 0) {
-    throw new Error('File tidak valid atau berukuran 0 byte.');
-  }
-  if (decodedBytes.length > GAS_CONFIG.MAX_FILE_SIZE_BYTES) {
-    throw new Error('Ukuran file melebihi batas maksimal 10 MB.');
-  }
+  const decodedProof = decodeValidatedUpload_(payload.file, 'Bukti Pembayaran');
+  const decodedMou = payload.mouSignedFile
+    ? decodeValidatedUpload_(payload.mouSignedFile, 'MOU Bertanda Tangan')
+    : null;
 
   const sheet = getTargetSheet_();
   const lastRow = sheet.getLastRow();
@@ -565,36 +613,71 @@ function handleUploadProof_(payload) {
     throw new Error('Data kontrak tidak ditemukan di Google Sheets.');
   }
 
-  const lastCol = Math.max(sheet.getLastColumn(), 12);
-  const headers = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map((h) => String(h || '').trim());
+  const lastCol = Math.max(sheet.getLastColumn(), 23);
+  const headers = sheet
+    .getRange(1, 1, 1, lastCol)
+    .getDisplayValues()[0]
+    .map((h) => String(h || '').trim());
+
   let proofCol = headers.indexOf('Link Bukti Transfer (Drive)');
-  if (proofCol === -1) {
-    proofCol = headers.indexOf('Link File Google Drive');
+  if (proofCol === -1) proofCol = headers.indexOf('Link File Google Drive');
+  if (proofCol === -1) proofCol = headers.indexOf('Transfer');
+  if (proofCol === -1) proofCol = 11; // Kolom L
+
+  let mouCol = headers.indexOf('Link MOU TTD (Drive)');
+  if (mouCol === -1) {
+    mouCol = 21; // Kolom V
+    if (!headers[mouCol]) {
+      sheet.getRange(1, mouCol + 1).setValue('Link MOU TTD (Drive)').setFontWeight('bold');
+    }
   }
-  if (proofCol === -1) {
-    proofCol = headers.indexOf('Transfer');
-  }
-  if (proofCol === -1) {
-    proofCol = 11; // Kolom L (0-based 11)
+
+  let statusCol = headers.indexOf('Status Verifikasi');
+  if (statusCol === -1) {
+    statusCol = 22; // Kolom W
+    if (!headers[statusCol]) {
+      sheet.getRange(1, statusCol + 1).setValue('Status Verifikasi').setFontWeight('bold');
+    }
   }
 
   const rowKecamatan = String(sheet.getRange(rowNumber, 2).getDisplayValue() || '').trim();
   const rowDesa = String(sheet.getRange(rowNumber, 3).getDisplayValue() || '').trim();
+  const metaKec = kecamatan || rowKecamatan || 'Desa';
+  const metaDesa = namaDesa || rowDesa || 'Mateng';
 
-  const fileUrl = saveTransferProofToDrive_({
-    kecamatan: kecamatan || rowKecamatan || 'Desa',
-    namaDesa: namaDesa || rowDesa || 'Mateng',
-    fileBytes: decodedBytes,
-    fileMimeType: normalizedMime,
-    originalFileName: String(file.name),
-  });
+  let fileUrl = '';
+  if (decodedProof) {
+    fileUrl = saveTransferProofToDrive_({
+      kecamatan: metaKec,
+      namaDesa: metaDesa,
+      fileBytes: decodedProof.fileBytes,
+      fileMimeType: decodedProof.fileMimeType,
+      originalFileName: decodedProof.originalFileName,
+    });
+    sheet.getRange(rowNumber, proofCol + 1).setValue(fileUrl);
+  }
 
-  sheet.getRange(rowNumber, proofCol + 1).setValue(fileUrl);
+  let mouSignedUrl = '';
+  if (decodedMou) {
+    mouSignedUrl = saveSignedMouToDrive_({
+      kecamatan: metaKec,
+      namaDesa: metaDesa,
+      fileBytes: decodedMou.fileBytes,
+      fileMimeType: decodedMou.fileMimeType,
+      originalFileName: decodedMou.originalFileName,
+    });
+    sheet.getRange(rowNumber, mouCol + 1).setValue(mouSignedUrl);
+  }
+
+  sheet.getRange(rowNumber, statusCol + 1).setValue('Menunggu Verifikasi');
 
   return createJsonResponse_({
     result: 'success',
-    message: 'Bukti pembayaran berhasil diunggah dan ditautkan ke Surat MOU.',
+    message:
+      'MOU bertanda tangan & bukti pembayaran berhasil diunggah. Menunggu verifikasi admin.',
     rowNumber: rowNumber,
     fileUrl: fileUrl,
+    mouSignedUrl: mouSignedUrl,
+    statusVerifikasi: 'Menunggu Verifikasi',
   });
 }

@@ -8,6 +8,7 @@
     filteredItems: [],
     activeValues: null,
     activeDesaName: '',
+    activePreviewType: 'mou',
     uploadTargetItem: null,
     isUploadingProof: false,
   };
@@ -20,6 +21,7 @@
     summary: document.getElementById('contractsSummary'),
     list: document.getElementById('contractsList'),
     modal: document.getElementById('contractModal'),
+    modalTitle: document.getElementById('contractModalTitle'),
     modalBackdrop: document.getElementById('contractModalBackdrop'),
     closeModalBtn: document.getElementById('closeContractModalBtn'),
     modalDownloadDocxBtn: document.getElementById('modalDownloadDocxBtn'),
@@ -29,6 +31,7 @@
     uploadBackdrop: document.getElementById('uploadProofBackdrop'),
     closeUploadBtn: document.getElementById('closeUploadProofBtn'),
     uploadTargetLabel: document.getElementById('uploadProofTargetLabel'),
+    modalMouFileInput: document.getElementById('modalMouFileInput'),
     modalProofFileInput: document.getElementById('modalProofFileInput'),
     modalProofError: document.getElementById('modalProofError'),
     submitModalProofBtn: document.getElementById('submitModalProofBtn'),
@@ -211,13 +214,21 @@
       const tglPerjanjian =
         item.tanggalPerjanjian || cd.tanggalPerjanjian || 'Belum diisi';
       const hasProof = Boolean(item.fileUrl && String(item.fileUrl).trim());
+      const hasMouSigned = Boolean(item.mouSignedUrl && String(item.mouSignedUrl).trim());
+      const isVerified = shared.isVerifiedStatus(item.statusVerifikasi);
 
       meta.innerHTML = '';
       const statusSpan = document.createElement('span');
-      statusSpan.className = `contract-meta-pill ${hasProof ? 'status-pill-paid' : 'status-pill-pending'}`;
-      statusSpan.textContent = hasProof
-        ? 'Bukti Pembayaran Terunggah'
-        : 'Menunggu Bukti Transfer';
+      if (isVerified) {
+        statusSpan.className = 'contract-meta-pill status-pill-paid';
+        statusSpan.textContent = 'Terverifikasi (Kuitansi & RAB Tersedia)';
+      } else if (hasMouSigned || hasProof) {
+        statusSpan.className = 'contract-meta-pill status-pill-pending';
+        statusSpan.textContent = item.statusVerifikasi || 'Menunggu Verifikasi';
+      } else {
+        statusSpan.className = 'contract-meta-pill status-pill-pending';
+        statusSpan.textContent = 'Menunggu MOU TTD & Bukti Bayar';
+      }
       meta.appendChild(statusSpan);
 
       [
@@ -237,24 +248,43 @@
       const previewBtn = document.createElement('button');
       previewBtn.type = 'button';
       previewBtn.className = 'btn-primary btn-sm';
-      previewBtn.textContent = 'Pratinjau & Cetak PDF';
-      previewBtn.addEventListener('click', () => openPreview(item));
+      previewBtn.textContent = 'MOU (PDF)';
+      previewBtn.addEventListener('click', () => openPreview(item, 'mou'));
 
       const docxBtn = document.createElement('button');
       docxBtn.type = 'button';
       docxBtn.className = 'btn-secondary btn-sm';
-      docxBtn.textContent = 'Download .docx';
+      docxBtn.textContent = 'MOU (.docx)';
       docxBtn.addEventListener('click', () => downloadDocx(item));
 
       actions.append(previewBtn, docxBtn);
 
-      if (!hasProof && item.rowNumber) {
+      if (!isVerified && item.rowNumber) {
         const uploadBtn = document.createElement('button');
         uploadBtn.type = 'button';
         uploadBtn.className = 'btn-secondary btn-secondary-accent btn-sm';
-        uploadBtn.textContent = 'Upload Bukti Pembayaran';
+        uploadBtn.textContent =
+          hasMouSigned || hasProof
+            ? 'Perbarui MOU TTD / Bukti'
+            : 'Upload MOU TTD & Bukti';
         uploadBtn.addEventListener('click', () => openUploadModal(item));
         actions.appendChild(uploadBtn);
+      }
+
+      if (isVerified) {
+        const kuitansiBtn = document.createElement('button');
+        kuitansiBtn.type = 'button';
+        kuitansiBtn.className = 'btn-primary btn-sm';
+        kuitansiBtn.textContent = 'Kuitansi (PDF / .docx)';
+        kuitansiBtn.addEventListener('click', () => openPreview(item, 'kuitansi'));
+
+        const rabBtn = document.createElement('button');
+        rabBtn.type = 'button';
+        rabBtn.className = 'btn-secondary btn-secondary-accent btn-sm';
+        rabBtn.textContent = 'RAB (PDF / .xlsx)';
+        rabBtn.addEventListener('click', () => openPreview(item, 'rab'));
+
+        actions.append(kuitansiBtn, rabBtn);
       }
 
       if (item.contractUrl) {
@@ -274,11 +304,30 @@
     els.list.appendChild(fragment);
   }
 
-  function openPreview(item) {
-    const values = shared.recordToTemplateValues(item);
-    state.activeValues = values;
+  function openPreview(item, type = 'mou') {
+    state.activePreviewType = type;
     state.activeDesaName = item.namaDesa || 'Desa';
-    els.previewDoc.innerHTML = shared.buildContractHtml(values);
+
+    if (type === 'kuitansi') {
+      const kValues = shared.recordToKuitansiValues(item);
+      state.activeValues = kValues;
+      if (els.modalTitle) els.modalTitle.textContent = 'Pratinjau Kuitansi Pembayaran';
+      if (els.modalDownloadDocxBtn) els.modalDownloadDocxBtn.textContent = 'Download Kuitansi (.docx)';
+      els.previewDoc.innerHTML = shared.buildKuitansiHtml(kValues);
+    } else if (type === 'rab') {
+      const tValues = shared.recordToTemplateValues(item);
+      state.activeValues = tValues;
+      if (els.modalTitle) els.modalTitle.textContent = 'Pratinjau Rencana Anggaran Biaya (RAB)';
+      if (els.modalDownloadDocxBtn) els.modalDownloadDocxBtn.textContent = 'Download RAB (.xlsx)';
+      els.previewDoc.innerHTML = shared.buildRabHtml(tValues);
+    } else {
+      const values = shared.recordToTemplateValues(item);
+      state.activeValues = values;
+      if (els.modalTitle) els.modalTitle.textContent = 'Pratinjau Surat Perjanjian Kerja Sama (MOU)';
+      if (els.modalDownloadDocxBtn) els.modalDownloadDocxBtn.textContent = 'Download .docx';
+      els.previewDoc.innerHTML = shared.buildContractHtml(values);
+    }
+
     els.modal.classList.remove('is-hidden');
     document.body.style.overflow = 'hidden';
   }
@@ -305,6 +354,9 @@
     state.uploadTargetItem = item;
     if (els.uploadTargetLabel) {
       els.uploadTargetLabel.textContent = `Desa ${item.namaDesa || '-'} — Kecamatan ${item.kecamatan || '-'}`;
+    }
+    if (els.modalMouFileInput) {
+      els.modalMouFileInput.value = '';
     }
     if (els.modalProofFileInput) {
       els.modalProofFileInput.value = '';
@@ -344,28 +396,62 @@
     });
   }
 
+  function validateModalFile(file, label) {
+    const ext = (file.name.toLowerCase().split('.').pop() || '').trim();
+    if (!['jpg', 'jpeg', 'png', 'pdf'].includes(ext)) {
+      return `Format ${label} harus JPG, JPEG, PNG, atau PDF.`;
+    }
+    if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+      return `Ukuran ${label} tidak boleh kosong atau melebihi 10 MB.`;
+    }
+    const mimeType =
+      file.type === 'image/jpg'
+        ? 'image/jpeg'
+        : file.type ||
+          (ext === 'pdf'
+            ? 'application/pdf'
+            : ext === 'png'
+              ? 'image/png'
+              : 'image/jpeg');
+    return { mimeType };
+  }
+
   async function handleModalProofUpload() {
     if (state.isUploadingProof || !state.uploadTargetItem) return;
 
-    const file =
+    const mouFile =
+      els.modalMouFileInput && els.modalMouFileInput.files
+        ? els.modalMouFileInput.files[0]
+        : null;
+    const proofFile =
       els.modalProofFileInput && els.modalProofFileInput.files
         ? els.modalProofFileInput.files[0]
         : null;
-    if (!file) {
-      els.modalProofError.textContent = 'Silakan pilih file bukti transfer.';
+
+    if (!mouFile && !proofFile) {
+      els.modalProofError.textContent =
+        'Minimal pilih file MOU bertanda tangan atau bukti pembayaran.';
       return;
     }
 
-    const ext = (file.name.toLowerCase().split('.').pop() || '').trim();
-    if (!['jpg', 'jpeg', 'png', 'pdf'].includes(ext)) {
-      els.modalProofError.textContent =
-        'Format file harus JPG, JPEG, PNG, atau PDF.';
-      return;
+    let mouMeta = null;
+    if (mouFile) {
+      const check = validateModalFile(mouFile, 'MOU Bertanda Tangan');
+      if (typeof check === 'string') {
+        els.modalProofError.textContent = check;
+        return;
+      }
+      mouMeta = check;
     }
-    if (file.size === 0 || file.size > 10 * 1024 * 1024) {
-      els.modalProofError.textContent =
-        'Ukuran file tidak boleh kosong atau melebihi 10 MB.';
-      return;
+
+    let proofMeta = null;
+    if (proofFile) {
+      const check = validateModalFile(proofFile, 'Bukti Pembayaran');
+      if (typeof check === 'string') {
+        els.modalProofError.textContent = check;
+        return;
+      }
+      proofMeta = check;
     }
 
     els.modalProofError.textContent = '';
@@ -373,42 +459,47 @@
     els.submitModalProofBtn.disabled = true;
     els.submitModalProofBtn.classList.add('is-loading');
     els.submitModalProofBtn.querySelector('.btn-text').textContent =
-      'Mengunggah Bukti...';
+      'Mengunggah Dokumen...';
 
     try {
-      const base64 = await readFileAsBase64(file);
-      const mimeType =
-        file.type === 'image/jpg'
-          ? 'image/jpeg'
-          : file.type ||
-            (ext === 'pdf'
-              ? 'application/pdf'
-              : ext === 'png'
-                ? 'image/png'
-                : 'image/jpeg');
+      const payload = {
+        action: 'uploadDocuments',
+        rowNumber: state.uploadTargetItem.rowNumber,
+        kecamatan: state.uploadTargetItem.kecamatan,
+        namaDesa: state.uploadTargetItem.namaDesa,
+      };
+
+      if (mouFile && mouMeta) {
+        const mouBase64 = await readFileAsBase64(mouFile);
+        payload.mouSignedFile = {
+          name: mouFile.name,
+          mimeType: mouMeta.mimeType,
+          size: mouFile.size,
+          base64: mouBase64,
+        };
+      }
+
+      if (proofFile && proofMeta) {
+        const proofBase64 = await readFileAsBase64(proofFile);
+        payload.file = {
+          name: proofFile.name,
+          mimeType: proofMeta.mimeType,
+          size: proofFile.size,
+          base64: proofBase64,
+        };
+      }
 
       const response = await fetch(shared.WEBHOOK_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         redirect: 'follow',
-        body: JSON.stringify({
-          action: 'uploadProof',
-          rowNumber: state.uploadTargetItem.rowNumber,
-          kecamatan: state.uploadTargetItem.kecamatan,
-          namaDesa: state.uploadTargetItem.namaDesa,
-          file: {
-            name: file.name,
-            mimeType: mimeType,
-            size: file.size,
-            base64: base64,
-          },
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await response.json();
       if (!data || data.result !== 'success') {
         throw new Error(
-          (data && data.message) || 'Gagal mengunggah bukti pembayaran.'
+          (data && data.message) || 'Gagal mengunggah dokumen.'
         );
       }
 
@@ -417,19 +508,19 @@
       closeUploadModal();
       showAlert(
         'success',
-        'Bukti Pembayaran Berhasil Diunggah',
-        `Bukti transfer untuk Desa ${uploadedDesa} sudah tersimpan ke Google Drive dan ditautkan ke Surat MOU.`
+        'Dokumen Berhasil Diunggah (Menunggu Verifikasi)',
+        `Dokumen untuk Desa ${uploadedDesa} sudah tersimpan. Setelah admin mengubah Status Verifikasi menjadi "Terverifikasi" di Google Sheets, Kuitansi & RAB akan otomatis terbuka.`
       );
       await loadContracts();
     } catch (error) {
       els.modalProofError.textContent =
-        error.message || 'Gagal mengunggah bukti pembayaran.';
+        error.message || 'Gagal mengunggah dokumen.';
     } finally {
       state.isUploadingProof = false;
       els.submitModalProofBtn.disabled = false;
       els.submitModalProofBtn.classList.remove('is-loading');
       els.submitModalProofBtn.querySelector('.btn-text').textContent =
-        'Kirim Bukti Pembayaran';
+        'Kirim Dokumen';
     }
   }
 
@@ -444,12 +535,24 @@
     els.modalDownloadDocxBtn.addEventListener('click', async () => {
       if (!state.activeValues) return;
       try {
-        await shared.downloadContractDocxFromValues(
-          state.activeValues,
-          state.activeDesaName
-        );
+        if (state.activePreviewType === 'kuitansi') {
+          await shared.downloadKuitansiDocx(
+            state.activeValues,
+            state.activeDesaName
+          );
+        } else if (state.activePreviewType === 'rab') {
+          await shared.downloadRabXlsx(
+            state.activeValues,
+            state.activeDesaName
+          );
+        } else {
+          await shared.downloadContractDocxFromValues(
+            state.activeValues,
+            state.activeDesaName
+          );
+        }
       } catch (error) {
-        showAlert('error', 'Gagal Mengunduh .docx', error.message);
+        showAlert('error', 'Gagal Mengunduh Dokumen', error.message);
       }
     });
 

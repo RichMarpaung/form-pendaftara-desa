@@ -1088,50 +1088,96 @@ async function handleUploadProof() {
   }
 
   const file = state.selectedFile;
-  const fileError = validateFile(file);
-  if (fileError) {
-    setFieldError('buktiTransfer', fileError);
-    if (elements.buktiTransfer) elements.buktiTransfer.focus();
+  const mouFile =
+    elements.mouSignedFile && elements.mouSignedFile.files
+      ? elements.mouSignedFile.files[0]
+      : null;
+
+  if (!mouFile && !file) {
+    setFieldError(
+      'mouSignedFile',
+      'Minimal unggah MOU bertanda tangan atau bukti transfer.'
+    );
+    if (elements.mouSignedFile) elements.mouSignedFile.focus();
     return;
   }
 
+  if (mouFile) {
+    const mouErr = validateFile(mouFile);
+    if (mouErr) {
+      setFieldError('mouSignedFile', mouErr);
+      if (elements.mouSignedFile) elements.mouSignedFile.focus();
+      return;
+    }
+  }
+  clearFieldError('mouSignedFile');
+
+  if (file) {
+    const fileError = validateFile(file);
+    if (fileError) {
+      setFieldError('buktiTransfer', fileError);
+      if (elements.buktiTransfer) elements.buktiTransfer.focus();
+      return;
+    }
+  }
   clearFieldError('buktiTransfer');
+
   setUploadingProofState(true);
 
   const target = state.savedContractTarget;
 
   try {
-    const base64Data = await readFileAsBase64(file);
     const payload = {
-      action: 'uploadProof',
+      action: 'uploadDocuments',
       rowNumber: target.rowNumber,
       kecamatan: target.kecamatan,
       namaDesa: target.namaDesa,
-      file: {
+    };
+
+    if (mouFile) {
+      const mouBase64 = await readFileAsBase64(mouFile);
+      payload.mouSignedFile = {
+        name: mouFile.name,
+        mimeType: resolveMimeType(mouFile),
+        size: mouFile.size,
+        base64: mouBase64,
+      };
+    }
+
+    if (file) {
+      const base64Data = await readFileAsBase64(file);
+      payload.file = {
         name: file.name,
         mimeType: resolveMimeType(file),
         size: file.size,
         base64: base64Data,
-      },
-    };
+      };
+    }
 
     const result = await submitToWebhook(payload);
 
     resetSelectedFile();
     lockProofSection();
 
+    const uploadedLinks = [];
+    if (result.mouSignedUrl) {
+      uploadedLinks.push({
+        url: result.mouSignedUrl,
+        label: 'Buka MOU bertanda tangan di Google Drive',
+      });
+    }
+    if (result.fileUrl) {
+      uploadedLinks.push({
+        url: result.fileUrl,
+        label: 'Buka bukti transfer di Google Drive',
+      });
+    }
+
     showStatusAlert({
       type: 'success',
-      title: 'Tahap 2 Selesai: Bukti Pembayaran Berhasil Diunggah',
-      message: `Bukti transfer untuk Desa ${target.namaDesa} (Kecamatan ${target.kecamatan}) sudah tersimpan ke Google Drive dan ditautkan ke Surat MOU.`,
-      links: result.fileUrl
-        ? [
-            {
-              url: result.fileUrl,
-              label: 'Buka bukti transfer di Google Drive',
-            },
-          ]
-        : [],
+      title: 'Tahap 2 Selesai: Dokumen Berhasil Diunggah (Menunggu Verifikasi)',
+      message: `Dokumen untuk Desa ${target.namaDesa} (Kecamatan ${target.kecamatan}) sudah tersimpan. Setelah admin memverifikasi di Google Sheets, Kuitansi & RAB akan otomatis terbuka di halaman Daftar Semua Kontrak.`,
+      links: uploadedLinks,
       actions: [
         {
           label: 'Lihat Daftar Semua Kontrak',

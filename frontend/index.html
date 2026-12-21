@@ -680,22 +680,38 @@
             </button>
           </div>
 
-          <!-- Bagian 4: Bukti Pembayaran (Aktif setelah Surat MOU dibuat) -->
+          <!-- Bagian 4: Upload MOU TTD & Bukti Pembayaran (Aktif setelah Surat MOU dibuat) -->
           <fieldset id="proofSection" class="form-section proof-section is-locked">
             <legend class="section-legend">
-              4. Bukti Transfer Pembayaran
+              4. Upload MOU Bertanda Tangan &amp; Bukti Pembayaran
               <span id="proofStatusBadge" class="legend-badge legend-badge-warn">
                 Menunggu Surat MOU
               </span>
             </legend>
 
             <div id="proofLockNotice" class="proof-lock-notice">
-              Buat dan simpan <strong>Surat MOU</strong> terlebih dahulu di atas untuk membuka unggah bukti pembayaran. Jika ingin membayar nanti, Anda juga dapat mengunggah bukti melalui menu <a href="kontrak.html">Daftar Semua Kontrak</a>.
+              Buat dan download <strong>Surat MOU</strong> terlebih dahulu di atas. Setelah MOU ditandatangani, unggah <strong>MOU Bertanda Tangan</strong> &amp; <strong>Bukti Pembayaran</strong> di sini atau melalui menu <a href="kontrak.html">Daftar Semua Kontrak</a>.
+            </div>
+
+            <div class="form-group" data-field="mouSignedFile">
+              <label for="mouSignedFile" class="form-label">
+                Unggah MOU yang Sudah Ditandatangani (TTD) <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <input
+                type="file"
+                id="mouSignedFile"
+                name="mouSignedFile"
+                class="form-control"
+                accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                disabled
+              />
+              <p class="field-hint">Format: PDF, JPG, JPEG, atau PNG &bull; Maksimal 10 MB</p>
+              <p class="field-error" id="mouSignedFileError" role="alert"></p>
             </div>
 
             <div class="form-group" data-field="buktiTransfer">
               <label for="buktiTransfer" class="form-label">
-                Unggah Bukti Transfer <span class="required-mark" aria-hidden="true">*</span>
+                Unggah Bukti Transfer <span class="field-hint" style="display: inline; font-weight: 500;">(Opsional)</span>
               </label>
 
               <div id="dropzone" class="dropzone">
@@ -759,7 +775,7 @@
                 disabled
               >
                 <span class="btn-spinner" aria-hidden="true"></span>
-                <span class="btn-text">2. Kirim Bukti Pembayaran</span>
+                <span class="btn-text">2. Kirim MOU TTD &amp; Bukti Pembayaran</span>
               </button>
             </div>
           </fieldset>
