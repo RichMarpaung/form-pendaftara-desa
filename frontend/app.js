@@ -1122,7 +1122,7 @@ function getContractTemplateValues() {
     namaPendamping: namaPendamping || '…………………………',
     namaOperator: namaOperator || '..............................',
     nomorDesa: valOrDots(elements.nomorDesa, '…………'),
-    nomorPenyedia: valOrDots(elements.nomorPenyedia, '…………'),
+    nomorPenyedia: valOrDots(elements.nomorPenyedia, '-'),
     hariPerjanjian: getIndonesianDayName(tanggalPerjanjianRaw),
     tanggalPerjanjian: formatDateIndo(tanggalPerjanjianRaw, '… / … / 2026'),
     tempatPerjanjian: valOrDots(elements.tempatPerjanjian, tempatDefault),

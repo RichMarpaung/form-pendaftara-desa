@@ -126,7 +126,7 @@ window.MATA_KUAAT_SHARED = (function () {
       namaPendamping: namaPendamping || '…………………………',
       namaOperator: namaOperator || '..............................',
       nomorDesa: pick(cd.nomorDesa || r.nomorDesa, '…………'),
-      nomorPenyedia: pick(cd.nomorPenyedia || r.nomorPenyedia, '…………'),
+      nomorPenyedia: pick(cd.nomorPenyedia || r.nomorPenyedia, '-'),
       hariPerjanjian: pick(computedHari, '……………'),
       tanggalPerjanjian: formattedTanggalPerjanjian,
       tempatPerjanjian: pick(
