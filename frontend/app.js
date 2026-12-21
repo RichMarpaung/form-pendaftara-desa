@@ -1379,7 +1379,7 @@ function renderContractPreviewHtml() {
 
     <h4 class="contract-section-heading">TANGGUNG JAWAB PELAKSANA</h4>
     <p>
-      Pemerintah desa menunjuk ${e('namaPendamping')} sebagai penanggung jawab, menyediakan data sumber yang telah diperiksa dan menugaskan operator ${e('namaOperator')} untuk Penginputan data dan pengujian. Penyedia menunjuk RIC RONA SELAMAT MARPAUNG, menjaga kerahasiaan data warga, membatasi akses sesuai tugas dan mencatat tindak lanjut gangguan.
+      Pemerintah desa menunjuk ${e('namaPendamping')} sebagai penanggung jawab, menyediakan data sumber yang telah diperiksa dan menugaskan operator ${e('namaOperator')} untuk Penginputan data dan pengujian. Penyedia menunjuk RICH RONA SELAMAT MARPAUNG, menjaga kerahasiaan data warga, membatasi akses sesuai tugas dan mencatat tindak lanjut gangguan.
     </p>
 
     <h4 class="contract-section-heading">NILAI, PEMBAYARAN DAN PENERIMAAN</h4>
