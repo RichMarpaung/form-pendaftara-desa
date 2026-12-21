@@ -206,15 +206,39 @@ function updateNomorPenyediaDateSuffix() {
 async function fetchNextNomorPenyedia() {
   if (!elements.nomorPenyedia || !isWebhookConfigured()) return;
   try {
-    const res = await fetch(`${APP_CONFIG.WEBHOOK_URL}?action=nextNumber`, {
+    const res = await fetch(`${APP_CONFIG.WEBHOOK_URL}?action=list`, {
       method: 'GET',
       redirect: 'follow',
     });
     if (!res.ok) return;
     const data = await res.json();
-    if (data && data.result === 'success' && data.nextSequence) {
-      const dateVal = elements.tanggalPerjanjian ? elements.tanggalPerjanjian.value.trim() : '';
-      elements.nomorPenyedia.value = formatNomorPenyediaClient(data.nextSequence, dateVal);
+    if (!data || data.result !== 'success') return;
+
+    let nextSeq = Number(data.nextSequence) || 0;
+    if (!nextSeq && Array.isArray(data.items)) {
+      let maxSeq = 0;
+      data.items.forEach((item) => {
+        const np = String(
+          item.nomorPenyedia ||
+            (item.contractData && item.contractData.nomorPenyedia) ||
+            ''
+        ).trim();
+        const match = np.match(/^(\d+)\/A\/TAT\//i);
+        if (match) {
+          const num = Number(match[1]);
+          if (!Number.isNaN(num) && num > maxSeq) {
+            maxSeq = num;
+          }
+        }
+      });
+      nextSeq = maxSeq > 0 ? maxSeq + 1 : data.items.length + 1;
+    }
+
+    if (nextSeq > 0) {
+      const dateVal = elements.tanggalPerjanjian
+        ? elements.tanggalPerjanjian.value.trim()
+        : '';
+      elements.nomorPenyedia.value = formatNomorPenyediaClient(nextSeq, dateVal);
     }
   } catch {
     // Abaikan jika offline

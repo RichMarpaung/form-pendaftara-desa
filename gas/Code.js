@@ -126,12 +126,15 @@ function doPost(e) {
 
     const cd = validatedData.contractData;
     const nextSeq = getNextProviderSequence_(sheet);
+    const clientMatch = String(cd.nomorPenyedia || '').trim().match(/^(\d+)\/A\/TAT\//i);
+    const clientSeq = clientMatch ? Number(clientMatch[1]) : 0;
     const assignedNomorPenyedia =
-      !cd.nomorPenyedia ||
-      cd.nomorPenyedia === '-' ||
-      /^\d+\/A\/TAT\//i.test(cd.nomorPenyedia)
+      !cd.nomorPenyedia || cd.nomorPenyedia === '-'
         ? formatNomorPenyedia_(nextSeq, cd.tanggalPerjanjian)
-        : cd.nomorPenyedia;
+        : clientMatch && clientSeq < nextSeq
+          ? formatNomorPenyedia_(nextSeq, cd.tanggalPerjanjian)
+          : cd.nomorPenyedia;
+    const finalSeq = clientSeq >= nextSeq ? clientSeq : nextSeq;
     cd.nomorPenyedia = assignedNomorPenyedia;
     if (validatedData.rawContractData) {
       validatedData.rawContractData.nomorPenyedia = assignedNomorPenyedia;
@@ -179,7 +182,7 @@ function doPost(e) {
       fileUrl: fileUrl,
       contractUrl: contractUrl,
       nomorPenyedia: assignedNomorPenyedia,
-      nextNomorPenyedia: formatNomorPenyedia_(nextSeq + 1, cd.tanggalPerjanjian),
+      nextNomorPenyedia: formatNomorPenyedia_(finalSeq + 1, cd.tanggalPerjanjian),
     });
   } catch (error) {
     return createJsonResponse_({
