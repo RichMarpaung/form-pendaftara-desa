@@ -176,7 +176,7 @@ window.MATA_KUAAT_SHARED = (function () {
 
     return `
       <div class="contract-kop">
-        <img src="assets/logo-matakuaat.jpg" alt="Logo MATA KUAAT" class="contract-kop-logo" />
+        <img src="assets/logo-mateng.jpg" alt="Logo Kabupaten Mamuju Tengah" class="contract-kop-logo" />
         <div class="contract-kop-text">
           <p class="contract-kop-kab">PEMERINTAH KABUPATEN MAMUJU TENGAH</p>
           <p class="contract-kop-kec">KECAMATAN ${e('kecamatanUpper')}</p>
