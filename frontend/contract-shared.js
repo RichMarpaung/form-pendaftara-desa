@@ -204,6 +204,20 @@ window.MATA_KUAAT_SHARED = (function () {
         Adam M Tanniewa, selaku Direktur, bertindak untuk dan atas nama PT. Tri Alpha Tanniewa berdasarkan AKTA PENDIRIAN Nomor 10 tanggal 08 / 12 / 2022, berkedudukan di Jl. Tanjung Pitang No.16 Makassar, NIB 2912220051675, NPWP 62.253.137.4-804.000 selanjutnya disebut <strong>PIHAK KEDUA</strong>.
       </p>
 
+      <h4 class="contract-section-heading">Dasar Hukum</h4>
+      <p>Nota Kesepahaman ini disusun berdasarkan :</p>
+      <ol class="contract-list">
+        <li>Undang-undang 19 Tahun 2016 tentang Informasi dan Transaksi Elektronik;</li>
+        <li>Peraturan Pemerintah Nomor 71 Tahun 2019 Tentang Penyelenggaraan Sistem dan Transaksi Elektronik;</li>
+        <li>Peraturan Menteri Dalam Negeri Nomor 20 Tahun 2018 Tentang Pengelolaan Keuangan Desa;</li>
+        <li>Peraturan Lembaga Pengadaan Barang/Jasa Pemerintah Republik Indonesia Nomor 12 Tahun 2019 Tentang Pedoman Penyusunan Tata Cara Pengadaan Barang/Jasa Desa;</li>
+        <li>Peraturan Lembaga Pengadaan Barang/Jasa Pemerintah Republik Indonesia Nomor 2 Tahun 2026 Tentang Katalog Elektronik Dalam Pengadaan Barang/Jasa Pemerintah;</li>
+        <li>Peraturan Bupati Kabupaten Mamuju Tengah Nomor 12 Tahun 2020 tentang Tata Cara Pengadaan Barang dan Jasa Lingkup Desa.</li>
+      </ol>
+      <p>
+        Berdasarkan hal-hal tersebut di atas, PARA PIHAK sepakat untuk mengadakan Nota Kesepahaman (Memorandum of Understanding) dengan ketentuan dan syarat-syarat sebagai berikut:
+      </p>
+
       <h4 class="contract-section-heading">DASAR PELAKSANAAN</h4>
       <p>
         a. APB Desa ${e('namaDesa')} tahun anggaran ${e('tahunAnggaran')}, Perdes Nomor ${e('nomorPerdes')}, kegiatan ${e('namaKegiatan')}, kode rekening ${e('kodeRekening')}, sumber dana ${e('sumberDana')}, dan dokumen pelaksanaan anggaran Nomor ${e('nomorDpa')} tanggal ${e('tanggalDpa')}.
