@@ -119,6 +119,53 @@
     </div>
   </div>
 
+  <!-- Modal Upload Bukti Pembayaran -->
+  <div
+    id="uploadProofModal"
+    class="contract-modal is-hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="uploadProofModalTitle"
+  >
+    <div class="contract-modal-backdrop" id="uploadProofBackdrop"></div>
+    <div class="contract-modal-dialog" style="width: min(520px, 100%);">
+      <div class="contract-modal-header">
+        <h2 id="uploadProofModalTitle" class="contract-modal-title">
+          Upload Bukti Pembayaran
+        </h2>
+        <button
+          type="button"
+          id="closeUploadProofBtn"
+          class="btn-close-modal"
+          aria-label="Tutup modal upload bukti"
+        >
+          &times;
+        </button>
+      </div>
+      <div class="contract-modal-body" style="background-color: #ffffff;">
+        <p id="uploadProofTargetLabel" class="section-description"></p>
+        <div class="form-group">
+          <label for="modalProofFileInput" class="form-label">
+            Pilih File Bukti Transfer (JPG, JPEG, PNG, PDF &bull; Maks 10 MB)
+          </label>
+          <input
+            type="file"
+            id="modalProofFileInput"
+            class="form-control"
+            accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+          />
+          <p id="modalProofError" class="field-error" style="display: block;"></p>
+        </div>
+        <div class="form-actions" style="margin-top: 14px;">
+          <button type="button" id="submitModalProofBtn" class="btn-submit">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-text">Kirim Bukti Pembayaran</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="template-data.js"></script>
   <script src="contract-shared.js"></script>

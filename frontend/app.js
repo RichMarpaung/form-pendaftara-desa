@@ -94,6 +94,8 @@ const state = {
   selectedFile: null,
   previewObjectUrl: null,
   isSubmitting: false,
+  isUploadingProof: false,
+  savedContractTarget: null,
   activePreviewValues: null,
   activePreviewDesa: '',
 };
@@ -156,6 +158,11 @@ const elements = {
   modalDownloadDocxBtn: document.getElementById('modalDownloadDocxBtn'),
   printContractBtn: document.getElementById('printContractBtn'),
   contractPreviewDocument: document.getElementById('contractPreviewDocument'),
+  // 2-Step Proof Section controls
+  proofSection: document.getElementById('proofSection'),
+  proofStatusBadge: document.getElementById('proofStatusBadge'),
+  proofLockNotice: document.getElementById('proofLockNotice'),
+  uploadProofBtn: document.getElementById('uploadProofBtn'),
 };
 
 function init() {
@@ -313,6 +320,10 @@ function bindEvents() {
       closeContractModal();
     }
   });
+
+  if (elements.uploadProofBtn) {
+    elements.uploadProofBtn.addEventListener('click', handleUploadProof);
+  }
 
   elements.form.addEventListener('submit', handleFormSubmit);
 }
@@ -617,11 +628,6 @@ function validateFormFields() {
     }
   });
 
-  const fileError = validateFile(state.selectedFile);
-  if (fileError) {
-    markInvalid('buktiTransfer', elements.buktiTransfer, fileError);
-  }
-
   if (firstInvalidElement) {
     firstInvalidElement.focus();
     return false;
@@ -665,8 +671,8 @@ function setSubmittingState(isSubmitting) {
   elements.submitBtn.disabled = isSubmitting;
   elements.submitBtn.classList.toggle('is-loading', isSubmitting);
   elements.submitBtn.querySelector('.btn-text').textContent = isSubmitting
-    ? 'Mengirim Data & Mengunggah Berkas...'
-    : 'Kirim Pendaftaran & Simpan Kontrak';
+    ? 'Menyimpan Surat MOU...'
+    : '1. Buat & Simpan Surat MOU';
 
   const controls = elements.form.querySelectorAll(
     'input, select, textarea, button'
@@ -677,8 +683,78 @@ function setSubmittingState(isSubmitting) {
       control.disabled = isSubmitting || !elements.kecamatan.value;
       return;
     }
+    if (control === elements.buktiTransfer || control === elements.uploadProofBtn) {
+      control.disabled = isSubmitting || !state.savedContractTarget;
+      return;
+    }
     control.disabled = isSubmitting;
   });
+}
+
+function setUploadingProofState(isUploading) {
+  state.isUploadingProof = isUploading;
+  if (elements.uploadProofBtn) {
+    elements.uploadProofBtn.disabled = isUploading || !state.savedContractTarget;
+    elements.uploadProofBtn.classList.toggle('is-loading', isUploading);
+    const textEl = elements.uploadProofBtn.querySelector('.btn-text');
+    if (textEl) {
+      textEl.textContent = isUploading
+        ? 'Mengunggah Bukti Pembayaran...'
+        : '2. Kirim Bukti Pembayaran';
+    }
+  }
+  if (elements.buktiTransfer) {
+    elements.buktiTransfer.disabled = isUploading || !state.savedContractTarget;
+  }
+  if (elements.removeFileBtn) {
+    elements.removeFileBtn.disabled = isUploading;
+  }
+}
+
+function unlockProofSection(desa, kecamatan) {
+  if (!elements.proofSection) return;
+  elements.proofSection.classList.remove('is-locked');
+  if (elements.buktiTransfer) {
+    elements.buktiTransfer.disabled = false;
+  }
+  if (elements.uploadProofBtn) {
+    elements.uploadProofBtn.disabled = false;
+  }
+  if (elements.proofStatusBadge) {
+    elements.proofStatusBadge.className = 'legend-badge legend-badge-success';
+    elements.proofStatusBadge.textContent = `MOU Siap — Desa ${desa}`;
+  }
+  if (elements.proofLockNotice) {
+    elements.proofLockNotice.classList.add('is-unlocked');
+    elements.proofLockNotice.innerHTML = '';
+    const msg = document.createElement('span');
+    msg.textContent = `Surat MOU untuk Desa ${desa} (Kecamatan ${kecamatan}) sudah tersimpan. Silakan unggah bukti pembayaran di bawah ini, atau unggah nanti melalui `;
+    const link = document.createElement('a');
+    link.href = 'kontrak.html';
+    link.textContent = 'Daftar Semua Kontrak';
+    elements.proofLockNotice.append(msg, link, '.');
+  }
+}
+
+function lockProofSection() {
+  state.savedContractTarget = null;
+  if (!elements.proofSection) return;
+  elements.proofSection.classList.add('is-locked');
+  if (elements.buktiTransfer) {
+    elements.buktiTransfer.disabled = true;
+  }
+  if (elements.uploadProofBtn) {
+    elements.uploadProofBtn.disabled = true;
+  }
+  if (elements.proofStatusBadge) {
+    elements.proofStatusBadge.className = 'legend-badge legend-badge-warn';
+    elements.proofStatusBadge.textContent = 'Menunggu Surat MOU';
+  }
+  if (elements.proofLockNotice) {
+    elements.proofLockNotice.classList.remove('is-unlocked');
+    elements.proofLockNotice.innerHTML =
+      'Buat dan simpan <strong>Surat MOU</strong> terlebih dahulu di atas untuk membuka unggah bukti pembayaran. Jika ingin membayar nanti, Anda juga dapat mengunggah bukti melalui menu <a href="kontrak.html">Daftar Semua Kontrak</a>.';
+  }
 }
 
 function showStatusAlert({ type, title, message, linkUrl, linkLabel, links, actions }) {
@@ -865,12 +941,10 @@ async function handleFormSubmit(event) {
 
   const submittedKecamatan = elements.kecamatan.value.trim();
   const submittedDesa = elements.namaDesa.value.trim();
-  const file = state.selectedFile;
 
   setSubmittingState(true);
 
   try {
-    const base64Data = await readFileAsBase64(file);
     const contractData = getContractData();
     let contractFile = null;
 
@@ -892,6 +966,7 @@ async function handleFormSubmit(event) {
     }
 
     const payload = {
+      action: 'createContract',
       kecamatan: submittedKecamatan,
       namaDesa: submittedDesa,
       kepalaDesa: elements.kepalaDesa.value.trim(),
@@ -904,18 +979,13 @@ async function handleFormSubmit(event) {
       hpOperator: elements.hpOperator.value.trim(),
       contractData: contractData,
       contractFile: contractFile,
-      file: {
-        name: file.name,
-        mimeType: resolveMimeType(file),
-        size: file.size,
-        base64: base64Data,
-      },
     };
 
     const result = await submitToWebhook(payload);
 
     const submittedValues = getContractTemplateValues();
     const submittedRecord = {
+      rowNumber: result.rowNumber || null,
       timestamp: result.timestamp || new Date().toLocaleString('id-ID'),
       kecamatan: payload.kecamatan,
       namaDesa: payload.namaDesa,
@@ -927,7 +997,7 @@ async function handleFormSubmit(event) {
       hpPendamping: payload.hpPendamping,
       namaOperator: payload.namaOperator,
       hpOperator: payload.hpOperator,
-      fileUrl: result.fileUrl || '',
+      fileUrl: '',
       contractUrl: result.contractUrl || '',
       nomorDesa: contractData.nomorDesa || '',
       nomorPenyedia: contractData.nomorPenyedia || '',
@@ -943,39 +1013,40 @@ async function handleFormSubmit(event) {
       window.MATA_KUAAT_SHARED.saveLocalContractCache(submittedRecord);
     }
 
+    state.savedContractTarget = {
+      rowNumber: result.rowNumber || null,
+      kecamatan: submittedKecamatan,
+      namaDesa: submittedDesa,
+    };
+
     elements.form.reset();
     populateDesaDropdown('');
     setDefaultContractDates();
     resetSelectedFile();
     clearAllFieldErrors();
+    unlockProofSection(submittedDesa, submittedKecamatan);
 
     const successLinks = [];
-    if (result.fileUrl) {
-      successLinks.push({
-        url: result.fileUrl,
-        label: 'Buka bukti transfer di Google Drive',
-      });
-    }
     if (result.contractUrl) {
       successLinks.push({
         url: result.contractUrl,
-        label: 'Buka dokumen kontrak (.docx) di Google Drive',
+        label: 'Buka Surat MOU (.docx) di Google Drive',
       });
     }
 
     showStatusAlert({
       type: 'success',
-      title: 'Pendaftaran & Kontrak Berhasil Dikirim',
-      message: `Data Desa ${submittedDesa} (Kecamatan ${submittedKecamatan}), bukti transfer, dan dokumen kontrak telah tersimpan ke Google Sheets dan Google Drive.`,
+      title: 'Tahap 1 Selesai: Surat MOU Berhasil Dibuat',
+      message: `Surat MOU untuk Desa ${submittedDesa} (Kecamatan ${submittedKecamatan}) sudah tersimpan. Sekarang Anda dapat langsung mengunggah bukti pembayaran pada Bagian 4 di bawah, atau mengunggahnya nanti di halaman Daftar Semua Kontrak.`,
       links: successLinks,
       actions: [
         {
-          label: 'Pratinjau & Cetak PDF Kontrak Ini',
+          label: 'Pratinjau & Cetak PDF MOU Ini',
           className: 'btn-primary btn-sm',
           onClick: () => openContractModalWithValues(submittedValues, submittedDesa),
         },
         {
-          label: 'Download .docx Kontrak Ini',
+          label: 'Download .docx MOU Ini',
           className: 'btn-secondary btn-sm',
           onClick: () => handleDownloadDocx(submittedValues, submittedDesa),
         },
@@ -989,13 +1060,96 @@ async function handleFormSubmit(event) {
   } catch (error) {
     showStatusAlert({
       type: 'error',
-      title: 'Pengiriman Data Gagal',
+      title: 'Pembuatan Surat MOU Gagal',
       message:
         error.message ||
         'Terjadi gangguan saat mengirim data. Silakan coba beberapa saat lagi.',
     });
   } finally {
     setSubmittingState(false);
+  }
+}
+
+async function handleUploadProof() {
+  hideStatusAlert();
+
+  if (state.isUploadingProof || state.isSubmitting) {
+    return;
+  }
+
+  if (!state.savedContractTarget || !state.savedContractTarget.rowNumber) {
+    showStatusAlert({
+      type: 'error',
+      title: 'Surat MOU Belum Dibuat',
+      message:
+        'Buat dan simpan Surat MOU terlebih dahulu, atau unggah bukti pembayaran melalui halaman Daftar Semua Kontrak.',
+    });
+    return;
+  }
+
+  const file = state.selectedFile;
+  const fileError = validateFile(file);
+  if (fileError) {
+    setFieldError('buktiTransfer', fileError);
+    if (elements.buktiTransfer) elements.buktiTransfer.focus();
+    return;
+  }
+
+  clearFieldError('buktiTransfer');
+  setUploadingProofState(true);
+
+  const target = state.savedContractTarget;
+
+  try {
+    const base64Data = await readFileAsBase64(file);
+    const payload = {
+      action: 'uploadProof',
+      rowNumber: target.rowNumber,
+      kecamatan: target.kecamatan,
+      namaDesa: target.namaDesa,
+      file: {
+        name: file.name,
+        mimeType: resolveMimeType(file),
+        size: file.size,
+        base64: base64Data,
+      },
+    };
+
+    const result = await submitToWebhook(payload);
+
+    resetSelectedFile();
+    lockProofSection();
+
+    showStatusAlert({
+      type: 'success',
+      title: 'Tahap 2 Selesai: Bukti Pembayaran Berhasil Diunggah',
+      message: `Bukti transfer untuk Desa ${target.namaDesa} (Kecamatan ${target.kecamatan}) sudah tersimpan ke Google Drive dan ditautkan ke Surat MOU.`,
+      links: result.fileUrl
+        ? [
+            {
+              url: result.fileUrl,
+              label: 'Buka bukti transfer di Google Drive',
+            },
+          ]
+        : [],
+      actions: [
+        {
+          label: 'Lihat Daftar Semua Kontrak',
+          className: 'btn-secondary btn-sm btn-link',
+          href: 'kontrak.html',
+        },
+      ],
+    });
+  } catch (error) {
+    showStatusAlert({
+      type: 'error',
+      title: 'Unggah Bukti Pembayaran Gagal',
+      message:
+        error.message ||
+        'Terjadi gangguan saat mengunggah bukti pembayaran. Silakan coba lagi.',
+    });
+  } finally {
+    setUploadingProofState(false);
   }
 }
 

@@ -673,9 +673,25 @@
             </div>
           </fieldset>
 
-          <!-- Bagian 4: Bukti Pembayaran -->
-          <fieldset class="form-section">
-            <legend class="section-legend">4. Bukti Transfer Pembayaran</legend>
+          <div class="form-actions">
+            <button type="submit" id="submitBtn" class="btn-submit">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-text">1. Buat &amp; Simpan Surat MOU</span>
+            </button>
+          </div>
+
+          <!-- Bagian 4: Bukti Pembayaran (Aktif setelah Surat MOU dibuat) -->
+          <fieldset id="proofSection" class="form-section proof-section is-locked">
+            <legend class="section-legend">
+              4. Bukti Transfer Pembayaran
+              <span id="proofStatusBadge" class="legend-badge legend-badge-warn">
+                Menunggu Surat MOU
+              </span>
+            </legend>
+
+            <div id="proofLockNotice" class="proof-lock-notice">
+              Buat dan simpan <strong>Surat MOU</strong> terlebih dahulu di atas untuk membuka unggah bukti pembayaran. Jika ingin membayar nanti, Anda juga dapat mengunggah bukti melalui menu <a href="kontrak.html">Daftar Semua Kontrak</a>.
+            </div>
 
             <div class="form-group" data-field="buktiTransfer">
               <label for="buktiTransfer" class="form-label">
@@ -689,7 +705,7 @@
                   name="buktiTransfer"
                   class="file-input"
                   accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-                  required
+                  disabled
                 />
                 <div class="dropzone-content">
                   <div class="dropzone-icon-wrap" aria-hidden="true">
@@ -734,14 +750,19 @@
 
               <p class="field-error" id="buktiTransferError" role="alert"></p>
             </div>
-          </fieldset>
 
-          <div class="form-actions">
-            <button type="submit" id="submitBtn" class="btn-submit">
-              <span class="btn-spinner" aria-hidden="true"></span>
-              <span class="btn-text">Kirim Pendaftaran &amp; Simpan Kontrak</span>
-            </button>
-          </div>
+            <div class="form-actions">
+              <button
+                type="button"
+                id="uploadProofBtn"
+                class="btn-submit"
+                disabled
+              >
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-text">2. Kirim Bukti Pembayaran</span>
+              </button>
+            </div>
+          </fieldset>
         </form>
       </section>
 
