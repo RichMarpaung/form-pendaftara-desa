@@ -50,10 +50,24 @@ function doGet(e) {
     const action = e && e.parameter ? String(e.parameter.action || '').trim() : '';
     if (action === 'list') {
       const items = listContractsFromSheet_();
+      const sheet = getTargetSheet_();
+      const nextSeq = getNextProviderSequence_(sheet);
       return createJsonResponse_({
         result: 'success',
         count: items.length,
         items: items,
+        nextSequence: nextSeq,
+        nextNomorPenyedia: formatNomorPenyedia_(nextSeq, ''),
+      });
+    }
+
+    if (action === 'nextNumber') {
+      const sheet = getTargetSheet_();
+      const nextSeq = getNextProviderSequence_(sheet);
+      return createJsonResponse_({
+        result: 'success',
+        nextSequence: nextSeq,
+        nextNomorPenyedia: formatNomorPenyedia_(nextSeq, ''),
       });
     }
 
@@ -111,6 +125,18 @@ function doPost(e) {
     );
 
     const cd = validatedData.contractData;
+    const nextSeq = getNextProviderSequence_(sheet);
+    const assignedNomorPenyedia =
+      !cd.nomorPenyedia ||
+      cd.nomorPenyedia === '-' ||
+      /^\d+\/A\/TAT\//i.test(cd.nomorPenyedia)
+        ? formatNomorPenyedia_(nextSeq, cd.tanggalPerjanjian)
+        : cd.nomorPenyedia;
+    cd.nomorPenyedia = assignedNomorPenyedia;
+    if (validatedData.rawContractData) {
+      validatedData.rawContractData.nomorPenyedia = assignedNomorPenyedia;
+    }
+
     const initialStatus = fileUrl
       ? 'Menunggu Verifikasi'
       : 'Menunggu MOU TTD & Bukti Bayar';
@@ -130,7 +156,7 @@ function doPost(e) {
       fileUrl,
       contractUrl,
       cd.nomorDesa || '',
-      cd.nomorPenyedia || '',
+      assignedNomorPenyedia,
       cd.tanggalPerjanjian || '',
       cd.tempatPerjanjian || '',
       cd.nomorPerdes || '',
@@ -152,6 +178,8 @@ function doPost(e) {
       timestamp: timestamp,
       fileUrl: fileUrl,
       contractUrl: contractUrl,
+      nomorPenyedia: assignedNomorPenyedia,
+      nextNomorPenyedia: formatNomorPenyedia_(nextSeq + 1, cd.tanggalPerjanjian),
     });
   } catch (error) {
     return createJsonResponse_({
@@ -663,4 +691,77 @@ function handleUploadProof_(payload) {
     mouSignedUrl: mouSignedUrl,
     statusVerifikasi: 'Menunggu Verifikasi',
   });
+}
+
+function toRomanMonth_(monthNumber) {
+  const romans = [
+    '',
+    'I',
+    'II',
+    'III',
+    'IV',
+    'V',
+    'VI',
+    'VII',
+    'VIII',
+    'IX',
+    'X',
+    'XI',
+    'XII',
+  ];
+  return romans[monthNumber] || 'XII';
+}
+
+function formatNomorPenyedia_(seq, tanggalPerjanjian) {
+  let month = Number(
+    Utilities.formatDate(new Date(), GAS_CONFIG.TIMEZONE, 'M')
+  );
+  let year = Utilities.formatDate(new Date(), GAS_CONFIG.TIMEZONE, 'yyyy');
+
+  const str = String(tanggalPerjanjian || '').trim();
+  if (str.includes('/')) {
+    const parts = str.split('/').map((s) => s.trim());
+    if (parts.length === 3) {
+      const m = Number(parts[1]);
+      const y = Number(parts[2]);
+      if (m >= 1 && m <= 12) month = m;
+      if (y >= 2000) year = String(y);
+    }
+  }
+
+  const padded = String(seq).padStart(3, '0');
+  return `${padded}/A/TAT/${toRomanMonth_(month)}/${year}`;
+}
+
+function getNextProviderSequence_(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return 1;
+  }
+
+  const lastCol = Math.max(sheet.getLastColumn(), 15);
+  const headers = sheet
+    .getRange(1, 1, 1, lastCol)
+    .getDisplayValues()[0]
+    .map((h) => String(h || '').trim());
+  let colIdx = headers.indexOf('Nomor Surat Penyedia');
+  if (colIdx === -1) colIdx = 14; // Kolom O (0-based 14)
+
+  const colValues = sheet
+    .getRange(2, colIdx + 1, lastRow - 1, 1)
+    .getDisplayValues();
+  let maxSeq = 0;
+
+  for (let i = 0; i < colValues.length; i++) {
+    const val = String(colValues[i][0] || '').trim();
+    const match = val.match(/^(\d+)\/A\/TAT\//i);
+    if (match) {
+      const num = Number(match[1]);
+      if (!Number.isNaN(num) && num > maxSeq) {
+        maxSeq = num;
+      }
+    }
+  }
+
+  return Math.max(maxSeq + 1, lastRow);
 }

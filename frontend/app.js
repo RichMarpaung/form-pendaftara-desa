@@ -168,7 +168,57 @@ const elements = {
 function init() {
   populateKecamatanDropdown();
   setDefaultContractDates();
+  updateNomorPenyediaDateSuffix();
+  fetchNextNomorPenyedia();
   bindEvents();
+}
+
+function toRomanMonthClient(monthNum) {
+  const romans = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  return romans[monthNum] || 'XII';
+}
+
+function formatNomorPenyediaClient(seq, dateStr) {
+  let month = new Date().getMonth() + 1;
+  let year = new Date().getFullYear();
+  if (dateStr && dateStr.includes('-')) {
+    const parts = dateStr.split('-').map(Number);
+    if (parts.length === 3 && !parts.some(Number.isNaN)) {
+      year = parts[0];
+      month = parts[1];
+    }
+  }
+  const padded = String(seq || 1).padStart(3, '0');
+  return `${padded}/A/TAT/${toRomanMonthClient(month)}/${year}`;
+}
+
+function updateNomorPenyediaDateSuffix() {
+  if (!elements.nomorPenyedia) return;
+  const current = elements.nomorPenyedia.value.trim();
+  const match = current.match(/^(\d+)\/A\/TAT\//i);
+  const seq = match ? Number(match[1]) : 1;
+  if (!current || current === '-' || match) {
+    const dateVal = elements.tanggalPerjanjian ? elements.tanggalPerjanjian.value.trim() : '';
+    elements.nomorPenyedia.value = formatNomorPenyediaClient(seq, dateVal);
+  }
+}
+
+async function fetchNextNomorPenyedia() {
+  if (!elements.nomorPenyedia || !isWebhookConfigured()) return;
+  try {
+    const res = await fetch(`${APP_CONFIG.WEBHOOK_URL}?action=nextNumber`, {
+      method: 'GET',
+      redirect: 'follow',
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.result === 'success' && data.nextSequence) {
+      const dateVal = elements.tanggalPerjanjian ? elements.tanggalPerjanjian.value.trim() : '';
+      elements.nomorPenyedia.value = formatNomorPenyediaClient(data.nextSequence, dateVal);
+    }
+  } catch {
+    // Abaikan jika offline
+  }
 }
 
 function setDefaultContractDates() {
@@ -320,6 +370,10 @@ function bindEvents() {
       closeContractModal();
     }
   });
+
+  if (elements.tanggalPerjanjian) {
+    elements.tanggalPerjanjian.addEventListener('change', updateNomorPenyediaDateSuffix);
+  }
 
   if (elements.uploadProofBtn) {
     elements.uploadProofBtn.addEventListener('click', handleUploadProof);
@@ -648,6 +702,10 @@ function setSubmittingState(isSubmitting) {
 
 function setUploadingProofState(isUploading) {
   state.isUploadingProof = isUploading;
+  if (elements.tanggalPerjanjian) {
+    elements.tanggalPerjanjian.addEventListener('change', updateNomorPenyediaDateSuffix);
+  }
+
   if (elements.uploadProofBtn) {
     elements.uploadProofBtn.disabled = isUploading || !state.savedContractTarget;
     elements.uploadProofBtn.classList.toggle('is-loading', isUploading);
@@ -672,6 +730,10 @@ function unlockProofSection(desa, kecamatan) {
   if (elements.buktiTransfer) {
     elements.buktiTransfer.disabled = false;
   }
+  if (elements.tanggalPerjanjian) {
+    elements.tanggalPerjanjian.addEventListener('change', updateNomorPenyediaDateSuffix);
+  }
+
   if (elements.uploadProofBtn) {
     elements.uploadProofBtn.disabled = false;
   }
@@ -698,6 +760,10 @@ function lockProofSection() {
   if (elements.buktiTransfer) {
     elements.buktiTransfer.disabled = true;
   }
+  if (elements.tanggalPerjanjian) {
+    elements.tanggalPerjanjian.addEventListener('change', updateNomorPenyediaDateSuffix);
+  }
+
   if (elements.uploadProofBtn) {
     elements.uploadProofBtn.disabled = true;
   }
@@ -938,6 +1004,13 @@ async function handleFormSubmit(event) {
 
     const result = await submitToWebhook(payload);
 
+    if (result.nomorPenyedia) {
+      contractData.nomorPenyedia = result.nomorPenyedia;
+      if (elements.nomorPenyedia) {
+        elements.nomorPenyedia.value = result.nomorPenyedia;
+      }
+    }
+
     const submittedValues = getContractTemplateValues();
     const submittedRecord = {
       rowNumber: result.rowNumber || null,
@@ -955,7 +1028,7 @@ async function handleFormSubmit(event) {
       fileUrl: '',
       contractUrl: result.contractUrl || '',
       nomorDesa: contractData.nomorDesa || '',
-      nomorPenyedia: contractData.nomorPenyedia || '',
+      nomorPenyedia: result.nomorPenyedia || contractData.nomorPenyedia || '',
       tanggalPerjanjian: contractData.tanggalPerjanjian || '',
       tempatPerjanjian: contractData.tempatPerjanjian || '',
       nomorPerdes: contractData.nomorPerdes || '',
@@ -977,6 +1050,11 @@ async function handleFormSubmit(event) {
     elements.form.reset();
     populateDesaDropdown('');
     setDefaultContractDates();
+    if (result.nextNomorPenyedia && elements.nomorPenyedia) {
+      elements.nomorPenyedia.value = result.nextNomorPenyedia;
+    } else {
+      fetchNextNomorPenyedia();
+    }
     resetSelectedFile();
     clearAllFieldErrors();
     unlockProofSection(submittedDesa, submittedKecamatan);
