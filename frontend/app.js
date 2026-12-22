@@ -91,11 +91,7 @@ const PHONE_FIELDS = [
 ];
 
 const state = {
-  selectedFile: null,
-  previewObjectUrl: null,
   isSubmitting: false,
-  isUploadingProof: false,
-  savedContractTarget: null,
   activePreviewValues: null,
   activePreviewDesa: '',
 };
@@ -116,13 +112,6 @@ const elements = {
   hpOperator: document.getElementById('hpOperator'),
   accountNumberText: document.getElementById('accountNumberText'),
   copyAccountBtn: document.getElementById('copyAccountBtn'),
-  buktiTransfer: document.getElementById('buktiTransfer'),
-  dropzone: document.getElementById('dropzone'),
-  filePreviewCard: document.getElementById('filePreviewCard'),
-  filePreviewThumb: document.getElementById('filePreviewThumb'),
-  filePreviewName: document.getElementById('filePreviewName'),
-  filePreviewMeta: document.getElementById('filePreviewMeta'),
-  removeFileBtn: document.getElementById('removeFileBtn'),
   submitBtn: document.getElementById('submitBtn'),
   // Contract fields & controls
   nomorDesa: document.getElementById('nomorDesa'),
@@ -158,11 +147,6 @@ const elements = {
   modalDownloadDocxBtn: document.getElementById('modalDownloadDocxBtn'),
   printContractBtn: document.getElementById('printContractBtn'),
   contractPreviewDocument: document.getElementById('contractPreviewDocument'),
-  // 2-Step Proof Section controls
-  proofSection: document.getElementById('proofSection'),
-  proofStatusBadge: document.getElementById('proofStatusBadge'),
-  proofLockNotice: document.getElementById('proofLockNotice'),
-  uploadProofBtn: document.getElementById('uploadProofBtn'),
 };
 
 function init() {
@@ -348,22 +332,9 @@ function bindEvents() {
     });
   });
 
-  elements.buktiTransfer.addEventListener('change', (event) => {
-    const file = event.target.files && event.target.files[0];
-    if (file) {
-      handleSelectedFile(file);
-    }
-  });
-
-  elements.removeFileBtn.addEventListener('click', () => {
-    resetSelectedFile();
-  });
-
   if (elements.copyAccountBtn && elements.accountNumberText) {
     elements.copyAccountBtn.addEventListener('click', handleCopyAccountNumber);
   }
-
-  setupDragAndDrop();
 
   if (elements.previewContractBtn) {
     elements.previewContractBtn.addEventListener('click', openContractModal);
@@ -397,10 +368,6 @@ function bindEvents() {
 
   if (elements.tanggalPerjanjian) {
     elements.tanggalPerjanjian.addEventListener('change', updateNomorPenyediaDateSuffix);
-  }
-
-  if (elements.uploadProofBtn) {
-    elements.uploadProofBtn.addEventListener('click', handleUploadProof);
   }
 
   elements.form.addEventListener('submit', handleFormSubmit);
@@ -442,149 +409,6 @@ async function handleCopyAccountNumber() {
   }
 }
 
-function setupDragAndDrop() {
-  const dropzone = elements.dropzone;
-
-  ['dragenter', 'dragover'].forEach((eventName) => {
-    dropzone.addEventListener(eventName, (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (!state.isSubmitting) {
-        dropzone.classList.add('is-dragover');
-      }
-    });
-  });
-
-  ['dragleave', 'dragend'].forEach((eventName) => {
-    dropzone.addEventListener(eventName, (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      dropzone.classList.remove('is-dragover');
-    });
-  });
-
-  dropzone.addEventListener('drop', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    dropzone.classList.remove('is-dragover');
-
-    if (state.isSubmitting) {
-      return;
-    }
-
-    const droppedFiles = event.dataTransfer && event.dataTransfer.files;
-    if (droppedFiles && droppedFiles.length > 0) {
-      handleSelectedFile(droppedFiles[0]);
-    }
-  });
-}
-
-function getFileExtension(fileName) {
-  const parts = fileName.toLowerCase().split('.');
-  return parts.length > 1 ? parts.pop() : '';
-}
-
-function resolveMimeType(file) {
-  if (file.type === 'image/jpg') {
-    return 'image/jpeg';
-  }
-  if (file.type && APP_CONFIG.ALLOWED_MIME_TYPES.includes(file.type)) {
-    return file.type;
-  }
-
-  const ext = getFileExtension(file.name);
-  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
-  if (ext === 'png') return 'image/png';
-  if (ext === 'pdf') return 'application/pdf';
-  return '';
-}
-
-function formatFileSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function validateFile(file) {
-  if (!file) {
-    return 'Bukti transfer wajib diunggah.';
-  }
-
-  const ext = getFileExtension(file.name);
-  const mime = resolveMimeType(file);
-  const isAllowedExtension = APP_CONFIG.ALLOWED_EXTENSIONS.includes(ext);
-  const isAllowedMime = mime !== '';
-
-  if (!isAllowedExtension || !isAllowedMime) {
-    return 'Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau PDF.';
-  }
-
-  if (file.size === 0) {
-    return 'File yang dipilih kosong (0 byte).';
-  }
-
-  if (file.size > APP_CONFIG.MAX_FILE_SIZE_BYTES) {
-    return `Ukuran file (${formatFileSize(file.size)}) melebihi batas maksimal 10 MB.`;
-  }
-
-  return '';
-}
-
-function handleSelectedFile(file) {
-  const validationMessage = validateFile(file);
-  if (validationMessage) {
-    resetSelectedFile();
-    setFieldError('buktiTransfer', validationMessage);
-    return;
-  }
-
-  clearFieldError('buktiTransfer');
-  revokePreviewUrl();
-
-  state.selectedFile = file;
-  renderFilePreview(file);
-}
-
-function renderFilePreview(file) {
-  const resolvedMime = resolveMimeType(file);
-  elements.filePreviewThumb.innerHTML = '';
-
-  if (resolvedMime.startsWith('image/')) {
-    const objectUrl = URL.createObjectURL(file);
-    state.previewObjectUrl = objectUrl;
-    const img = document.createElement('img');
-    img.src = objectUrl;
-    img.alt = `Pratinjau ${file.name}`;
-    elements.filePreviewThumb.appendChild(img);
-  } else {
-    const badge = document.createElement('span');
-    badge.className = 'file-pdf-badge';
-    badge.textContent = 'PDF';
-    elements.filePreviewThumb.appendChild(badge);
-  }
-
-  elements.filePreviewName.textContent = file.name;
-  elements.filePreviewMeta.textContent = `${resolvedMime.toUpperCase()} • ${formatFileSize(file.size)}`;
-  elements.filePreviewCard.classList.remove('is-hidden');
-}
-
-function resetSelectedFile() {
-  revokePreviewUrl();
-  state.selectedFile = null;
-  elements.buktiTransfer.value = '';
-  elements.filePreviewThumb.innerHTML = '';
-  elements.filePreviewName.textContent = '';
-  elements.filePreviewMeta.textContent = '';
-  elements.filePreviewCard.classList.add('is-hidden');
-}
-
-function revokePreviewUrl() {
-  if (state.previewObjectUrl) {
-    URL.revokeObjectURL(state.previewObjectUrl);
-    state.previewObjectUrl = null;
-  }
-}
-
 function setFieldError(fieldName, message) {
   const group = elements.form.querySelector(`[data-field="${fieldName}"]`);
   const errorEl = document.getElementById(`${fieldName}Error`);
@@ -621,7 +445,6 @@ function clearAllFieldErrors() {
     'hpPendamping',
     'namaOperator',
     'hpOperator',
-    'buktiTransfer',
   ].forEach(clearFieldError);
 }
 
@@ -705,7 +528,7 @@ function setSubmittingState(isSubmitting) {
   elements.submitBtn.classList.toggle('is-loading', isSubmitting);
   elements.submitBtn.querySelector('.btn-text').textContent = isSubmitting
     ? 'Menyimpan Surat MOU...'
-    : '1. Buat & Simpan Surat MOU';
+    : 'Buat & Simpan Surat MOU';
 
   const controls = elements.form.querySelectorAll(
     'input, select, textarea, button'
@@ -716,90 +539,8 @@ function setSubmittingState(isSubmitting) {
       control.disabled = isSubmitting || !elements.kecamatan.value;
       return;
     }
-    if (control === elements.buktiTransfer || control === elements.uploadProofBtn) {
-      control.disabled = isSubmitting || !state.savedContractTarget;
-      return;
-    }
     control.disabled = isSubmitting;
   });
-}
-
-function setUploadingProofState(isUploading) {
-  state.isUploadingProof = isUploading;
-  if (elements.tanggalPerjanjian) {
-    elements.tanggalPerjanjian.addEventListener('change', updateNomorPenyediaDateSuffix);
-  }
-
-  if (elements.uploadProofBtn) {
-    elements.uploadProofBtn.disabled = isUploading || !state.savedContractTarget;
-    elements.uploadProofBtn.classList.toggle('is-loading', isUploading);
-    const textEl = elements.uploadProofBtn.querySelector('.btn-text');
-    if (textEl) {
-      textEl.textContent = isUploading
-        ? 'Mengunggah Bukti Pembayaran...'
-        : '2. Kirim Bukti Pembayaran';
-    }
-  }
-  if (elements.buktiTransfer) {
-    elements.buktiTransfer.disabled = isUploading || !state.savedContractTarget;
-  }
-  if (elements.removeFileBtn) {
-    elements.removeFileBtn.disabled = isUploading;
-  }
-}
-
-function unlockProofSection(desa, kecamatan) {
-  if (!elements.proofSection) return;
-  elements.proofSection.classList.remove('is-locked');
-  if (elements.buktiTransfer) {
-    elements.buktiTransfer.disabled = false;
-  }
-  if (elements.tanggalPerjanjian) {
-    elements.tanggalPerjanjian.addEventListener('change', updateNomorPenyediaDateSuffix);
-  }
-
-  if (elements.uploadProofBtn) {
-    elements.uploadProofBtn.disabled = false;
-  }
-  if (elements.proofStatusBadge) {
-    elements.proofStatusBadge.className = 'legend-badge legend-badge-success';
-    elements.proofStatusBadge.textContent = `MOU Siap — Desa ${desa}`;
-  }
-  if (elements.proofLockNotice) {
-    elements.proofLockNotice.classList.add('is-unlocked');
-    elements.proofLockNotice.innerHTML = '';
-    const msg = document.createElement('span');
-    msg.textContent = `Surat MOU untuk Desa ${desa} (Kecamatan ${kecamatan}) sudah tersimpan. Silakan unggah bukti pembayaran di bawah ini, atau unggah nanti melalui `;
-    const link = document.createElement('a');
-    link.href = 'kontrak.html';
-    link.textContent = 'Daftar Semua Kontrak';
-    elements.proofLockNotice.append(msg, link, '.');
-  }
-}
-
-function lockProofSection() {
-  state.savedContractTarget = null;
-  if (!elements.proofSection) return;
-  elements.proofSection.classList.add('is-locked');
-  if (elements.buktiTransfer) {
-    elements.buktiTransfer.disabled = true;
-  }
-  if (elements.tanggalPerjanjian) {
-    elements.tanggalPerjanjian.addEventListener('change', updateNomorPenyediaDateSuffix);
-  }
-
-  if (elements.uploadProofBtn) {
-    elements.uploadProofBtn.disabled = true;
-  }
-  if (elements.proofStatusBadge) {
-    elements.proofStatusBadge.className = 'legend-badge legend-badge-warn';
-    elements.proofStatusBadge.textContent = 'Menunggu Surat MOU';
-  }
-  if (elements.proofLockNotice) {
-    elements.proofLockNotice.classList.remove('is-unlocked');
-    elements.proofLockNotice.innerHTML =
-      'Buat dan simpan <strong>Surat MOU</strong> terlebih dahulu di atas untuk membuka unggah bukti pembayaran. Jika ingin membayar nanti, Anda juga dapat mengunggah bukti melalui menu <a href="kontrak.html">Daftar Semua Kontrak</a>.';
-  }
 }
 
 function showStatusAlert({ type, title, message, linkUrl, linkLabel, links, actions }) {
@@ -1065,12 +806,6 @@ async function handleFormSubmit(event) {
       window.MATA_KUAAT_SHARED.saveLocalContractCache(submittedRecord);
     }
 
-    state.savedContractTarget = {
-      rowNumber: result.rowNumber || null,
-      kecamatan: submittedKecamatan,
-      namaDesa: submittedDesa,
-    };
-
     elements.form.reset();
     populateDesaDropdown('');
     setDefaultContractDates();
@@ -1079,9 +814,7 @@ async function handleFormSubmit(event) {
     } else {
       fetchNextNomorPenyedia();
     }
-    resetSelectedFile();
     clearAllFieldErrors();
-    unlockProofSection(submittedDesa, submittedKecamatan);
 
     const successLinks = [];
     if (result.contractUrl) {
@@ -1093,8 +826,8 @@ async function handleFormSubmit(event) {
 
     showStatusAlert({
       type: 'success',
-      title: 'Tahap 1 Selesai: Surat MOU Berhasil Dibuat',
-      message: `Surat MOU untuk Desa ${submittedDesa} (Kecamatan ${submittedKecamatan}) sudah tersimpan. Sekarang Anda dapat langsung mengunggah bukti pembayaran pada Bagian 4 di bawah, atau mengunggahnya nanti di halaman Daftar Semua Kontrak.`,
+      title: 'Surat MOU Berhasil Dibuat & Disimpan',
+      message: `Surat MOU untuk Desa ${submittedDesa} (Kecamatan ${submittedKecamatan}) sudah tersimpan. Anda dapat melihat, mengunduh, atau mencetaknya melalui tombol di bawah atau di halaman Daftar Semua Kontrak.`,
       links: successLinks,
       actions: [
         {
@@ -1124,135 +857,6 @@ async function handleFormSubmit(event) {
     });
   } finally {
     setSubmittingState(false);
-  }
-}
-
-async function handleUploadProof() {
-  hideStatusAlert();
-
-  if (state.isUploadingProof || state.isSubmitting) {
-    return;
-  }
-
-  if (!state.savedContractTarget || !state.savedContractTarget.rowNumber) {
-    showStatusAlert({
-      type: 'error',
-      title: 'Surat MOU Belum Dibuat',
-      message:
-        'Buat dan simpan Surat MOU terlebih dahulu, atau unggah bukti pembayaran melalui halaman Daftar Semua Kontrak.',
-    });
-    return;
-  }
-
-  const file = state.selectedFile;
-  const mouFile =
-    elements.mouSignedFile && elements.mouSignedFile.files
-      ? elements.mouSignedFile.files[0]
-      : null;
-
-  if (!mouFile && !file) {
-    setFieldError(
-      'mouSignedFile',
-      'Minimal unggah MOU bertanda tangan atau bukti transfer.'
-    );
-    if (elements.mouSignedFile) elements.mouSignedFile.focus();
-    return;
-  }
-
-  if (mouFile) {
-    const mouErr = validateFile(mouFile);
-    if (mouErr) {
-      setFieldError('mouSignedFile', mouErr);
-      if (elements.mouSignedFile) elements.mouSignedFile.focus();
-      return;
-    }
-  }
-  clearFieldError('mouSignedFile');
-
-  if (file) {
-    const fileError = validateFile(file);
-    if (fileError) {
-      setFieldError('buktiTransfer', fileError);
-      if (elements.buktiTransfer) elements.buktiTransfer.focus();
-      return;
-    }
-  }
-  clearFieldError('buktiTransfer');
-
-  setUploadingProofState(true);
-
-  const target = state.savedContractTarget;
-
-  try {
-    const payload = {
-      action: 'uploadDocuments',
-      rowNumber: target.rowNumber,
-      kecamatan: target.kecamatan,
-      namaDesa: target.namaDesa,
-    };
-
-    if (mouFile) {
-      const mouBase64 = await readFileAsBase64(mouFile);
-      payload.mouSignedFile = {
-        name: mouFile.name,
-        mimeType: resolveMimeType(mouFile),
-        size: mouFile.size,
-        base64: mouBase64,
-      };
-    }
-
-    if (file) {
-      const base64Data = await readFileAsBase64(file);
-      payload.file = {
-        name: file.name,
-        mimeType: resolveMimeType(file),
-        size: file.size,
-        base64: base64Data,
-      };
-    }
-
-    const result = await submitToWebhook(payload);
-
-    resetSelectedFile();
-    lockProofSection();
-
-    const uploadedLinks = [];
-    if (result.mouSignedUrl) {
-      uploadedLinks.push({
-        url: result.mouSignedUrl,
-        label: 'Buka MOU bertanda tangan di Google Drive',
-      });
-    }
-    if (result.fileUrl) {
-      uploadedLinks.push({
-        url: result.fileUrl,
-        label: 'Buka bukti transfer di Google Drive',
-      });
-    }
-
-    showStatusAlert({
-      type: 'success',
-      title: 'Tahap 2 Selesai: Dokumen Berhasil Diunggah (Menunggu Verifikasi)',
-      message: `Dokumen untuk Desa ${target.namaDesa} (Kecamatan ${target.kecamatan}) sudah tersimpan. Setelah admin memverifikasi di Google Sheets, Kuitansi & RAB akan otomatis terbuka di halaman Daftar Semua Kontrak.`,
-      links: uploadedLinks,
-      actions: [
-        {
-          label: 'Lihat Daftar Semua Kontrak',
-          className: 'btn-secondary btn-sm btn-link',
-          href: 'kontrak.html',
-        },
-      ],
-    });
-  } catch (error) {
-    showStatusAlert({
-      type: 'error',
-      title: 'Unggah Bukti Pembayaran Gagal',
-      message:
-        error.message ||
-        'Terjadi gangguan saat mengunggah bukti pembayaran. Silakan coba lagi.',
-    });
-  } finally {
-    setUploadingProofState(false);
   }
 }
 
