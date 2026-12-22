@@ -531,7 +531,7 @@ function formatFileSize(bytes) {
 
 function validateFile(file) {
   if (!file) {
-    return 'Bukti transfer wajib diunggah jika memilih pembayaran Transfer.';
+    return '';
   }
 
   const ext = getFileExtension(file.name);
@@ -695,7 +695,7 @@ function validateFormFields() {
     );
   }
 
-  if (getSelectedPaymentMethod() === 'transfer') {
+  if (getSelectedPaymentMethod() === 'transfer' && state.selectedFile) {
     const fileError = validateFile(state.selectedFile);
     if (fileError) {
       markInvalid('buktiTransfer', elements.buktiTransfer, fileError);
