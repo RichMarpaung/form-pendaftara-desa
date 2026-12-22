@@ -38,6 +38,7 @@ const SHEET_HEADERS = [
   'Data Kontrak JSON',
   'Link MOU TTD (Drive)',
   'Status Verifikasi',
+  'Metode Pembayaran',
 ];
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -168,6 +169,7 @@ function doPost(e) {
       JSON.stringify(validatedData.rawContractData || {}),
       '',
       initialStatus,
+      validatedData.metodePembayaran,
     ]);
 
     const newRowNumber = sheet.getLastRow();
@@ -181,6 +183,7 @@ function doPost(e) {
       timestamp: timestamp,
       fileUrl: fileUrl,
       contractUrl: contractUrl,
+      metodePembayaran: validatedData.metodePembayaran,
       nomorPenyedia: assignedNomorPenyedia,
       nextNomorPenyedia: formatNomorPenyedia_(finalSeq + 1, cd.tanggalPerjanjian),
     });
@@ -229,6 +232,7 @@ function validatePayload_(payload) {
   const hpPendamping = sanitizeText_(payload.hpPendamping);
   const namaOperator = sanitizeText_(payload.namaOperator);
   const hpOperator = sanitizeText_(payload.hpOperator);
+  const metodePembayaranInput = sanitizeText_(payload.metodePembayaran);
 
   if (!kecamatan) throw new Error('Kecamatan wajib diisi.');
   if (!namaDesa) throw new Error('Nama Desa wajib diisi.');
@@ -304,6 +308,11 @@ function validatePayload_(payload) {
     }
   }
 
+  const metodePembayaran =
+    metodePembayaranInput ||
+    sanitizedFullContract.metodePembayaran ||
+    'Hanya Ambil SPK Saja';
+
   return {
     kecamatan: kecamatan,
     namaDesa: namaDesa,
@@ -315,6 +324,7 @@ function validatePayload_(payload) {
     hpPendamping: hpPendamping,
     namaOperator: namaOperator,
     hpOperator: hpOperator,
+    metodePembayaran: metodePembayaran,
     fileBytes: decodedBytes,
     fileMimeType: normalizedMime,
     originalFileName: originalFileName,
@@ -437,7 +447,24 @@ function ensureSheetHeaders_(sheet) {
     const headerRange = sheet.getRange(1, 1, 1, SHEET_HEADERS.length);
     headerRange.setFontWeight('bold');
     sheet.setFrozenRows(1);
+    return;
   }
+
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const existingHeaders = sheet
+    .getRange(1, 1, 1, lastCol)
+    .getValues()[0]
+    .map((h) => String(h || '').trim());
+
+  SHEET_HEADERS.forEach((header) => {
+    if (!existingHeaders.includes(header)) {
+      const nextCol = existingHeaders.length + 1;
+      const cell = sheet.getRange(1, nextCol);
+      cell.setValue(header);
+      cell.setFontWeight('bold');
+      existingHeaders.push(header);
+    }
+  });
 }
 
 function normalizeMimeType_(mimeType, fileName) {
@@ -542,6 +569,10 @@ function listContractsFromSheet_() {
       contractData: parsedContractData,
       mouSignedUrl: getCell('Link MOU TTD (Drive)', 21),
       statusVerifikasi: getCell('Status Verifikasi', 22),
+      metodePembayaran:
+        getCell('Metode Pembayaran', 23) ||
+        parsedContractData.metodePembayaran ||
+        '',
     });
   }
 

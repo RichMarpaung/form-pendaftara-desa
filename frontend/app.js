@@ -5,7 +5,7 @@
  * Ganti nilai WEBHOOK_URL dengan URL Web App hasil deployment Google Apps Script.
  */
 const APP_CONFIG = {
-  WEBHOOK_URL: 'https://script.google.com/macros/s/AKfycbznr-EzTtgVbx6grNiWMT1D7yXHO-xmC5bcWLhl_1l3XEPFGMfzuw-5TKQMR1Zw6w8/exec',
+  WEBHOOK_URL: 'https://script.google.com/macros/s/AKfycbwdSHHEaxs_sH5jCThl_ETaS22hO0PG8XLl0EfWVlAf0HzPZijEPIjuQyFoH-QphvMt/exec',
   MAX_FILE_SIZE_BYTES: 10 * 1024 * 1024, // 10 MB
   ALLOWED_EXTENSIONS: ['jpg', 'jpeg', 'png', 'pdf'],
   ALLOWED_MIME_TYPES: ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'],
@@ -91,6 +91,8 @@ const PHONE_FIELDS = [
 ];
 
 const state = {
+  selectedFile: null,
+  previewObjectUrl: null,
   isSubmitting: false,
   activePreviewValues: null,
   activePreviewDesa: '',
@@ -112,6 +114,14 @@ const elements = {
   hpOperator: document.getElementById('hpOperator'),
   accountNumberText: document.getElementById('accountNumberText'),
   copyAccountBtn: document.getElementById('copyAccountBtn'),
+  transferProofGroup: document.getElementById('transferProofGroup'),
+  buktiTransfer: document.getElementById('buktiTransfer'),
+  dropzone: document.getElementById('dropzone'),
+  filePreviewCard: document.getElementById('filePreviewCard'),
+  filePreviewThumb: document.getElementById('filePreviewThumb'),
+  filePreviewName: document.getElementById('filePreviewName'),
+  filePreviewMeta: document.getElementById('filePreviewMeta'),
+  removeFileBtn: document.getElementById('removeFileBtn'),
   submitBtn: document.getElementById('submitBtn'),
   // Contract fields & controls
   nomorDesa: document.getElementById('nomorDesa'),
@@ -336,6 +346,27 @@ function bindEvents() {
     elements.copyAccountBtn.addEventListener('click', handleCopyAccountNumber);
   }
 
+  document.querySelectorAll('input[name="metodePembayaran"]').forEach((radio) => {
+    radio.addEventListener('change', updatePaymentMethodUI);
+  });
+
+  if (elements.buktiTransfer) {
+    elements.buktiTransfer.addEventListener('change', (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (file) {
+        handleSelectedFile(file);
+      }
+    });
+  }
+
+  if (elements.removeFileBtn) {
+    elements.removeFileBtn.addEventListener('click', () => {
+      resetSelectedFile();
+    });
+  }
+
+  setupDragAndDrop();
+
   if (elements.previewContractBtn) {
     elements.previewContractBtn.addEventListener('click', openContractModal);
   }
@@ -409,6 +440,185 @@ async function handleCopyAccountNumber() {
   }
 }
 
+function getSelectedPaymentMethod() {
+  const checked = document.querySelector('input[name="metodePembayaran"]:checked');
+  return checked ? checked.value : 'spk_saja';
+}
+
+function getPaymentMethodLabel(value) {
+  if (value === 'tunai') return 'Tunai';
+  if (value === 'transfer') return 'Transfer';
+  return 'Hanya Ambil SPK Saja';
+}
+
+function updatePaymentMethodUI() {
+  const method = getSelectedPaymentMethod();
+  const isTransfer = method === 'transfer';
+
+  if (elements.transferProofGroup) {
+    elements.transferProofGroup.classList.toggle('is-hidden', !isTransfer);
+  }
+
+  if (!isTransfer) {
+    resetSelectedFile();
+    clearFieldError('buktiTransfer');
+  }
+}
+
+function setupDragAndDrop() {
+  const dropzone = elements.dropzone;
+  if (!dropzone) return;
+
+  ['dragenter', 'dragover'].forEach((eventName) => {
+    dropzone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!state.isSubmitting) {
+        dropzone.classList.add('is-dragover');
+      }
+    });
+  });
+
+  ['dragleave', 'dragend'].forEach((eventName) => {
+    dropzone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      dropzone.classList.remove('is-dragover');
+    });
+  });
+
+  dropzone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    dropzone.classList.remove('is-dragover');
+
+    if (state.isSubmitting) {
+      return;
+    }
+
+    const droppedFiles = event.dataTransfer && event.dataTransfer.files;
+    if (droppedFiles && droppedFiles.length > 0) {
+      handleSelectedFile(droppedFiles[0]);
+    }
+  });
+}
+
+function getFileExtension(fileName) {
+  const parts = fileName.toLowerCase().split('.');
+  return parts.length > 1 ? parts.pop() : '';
+}
+
+function resolveMimeType(file) {
+  if (file.type === 'image/jpg') {
+    return 'image/jpeg';
+  }
+  if (file.type && APP_CONFIG.ALLOWED_MIME_TYPES.includes(file.type)) {
+    return file.type;
+  }
+
+  const ext = getFileExtension(file.name);
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'pdf') return 'application/pdf';
+  return '';
+}
+
+function formatFileSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function validateFile(file) {
+  if (!file) {
+    return 'Bukti transfer wajib diunggah jika memilih pembayaran Transfer.';
+  }
+
+  const ext = getFileExtension(file.name);
+  const mime = resolveMimeType(file);
+  const isAllowedExtension = APP_CONFIG.ALLOWED_EXTENSIONS.includes(ext);
+  const isAllowedMime = mime !== '';
+
+  if (!isAllowedExtension || !isAllowedMime) {
+    return 'Format file tidak didukung. Gunakan JPG, JPEG, PNG, atau PDF.';
+  }
+
+  if (file.size === 0) {
+    return 'File yang dipilih kosong (0 byte).';
+  }
+
+  if (file.size > APP_CONFIG.MAX_FILE_SIZE_BYTES) {
+    return `Ukuran file (${formatFileSize(file.size)}) melebihi batas maksimal 10 MB.`;
+  }
+
+  return '';
+}
+
+function handleSelectedFile(file) {
+  const validationMessage = validateFile(file);
+  if (validationMessage) {
+    resetSelectedFile();
+    setFieldError('buktiTransfer', validationMessage);
+    return;
+  }
+
+  clearFieldError('buktiTransfer');
+  revokePreviewUrl();
+
+  state.selectedFile = file;
+  renderFilePreview(file);
+}
+
+function renderFilePreview(file) {
+  const resolvedMime = resolveMimeType(file);
+  elements.filePreviewThumb.innerHTML = '';
+
+  if (resolvedMime.startsWith('image/')) {
+    const objectUrl = URL.createObjectURL(file);
+    state.previewObjectUrl = objectUrl;
+    const img = document.createElement('img');
+    img.src = objectUrl;
+    img.alt = `Pratinjau ${file.name}`;
+    elements.filePreviewThumb.appendChild(img);
+  } else {
+    const badge = document.createElement('span');
+    badge.className = 'file-pdf-badge';
+    badge.textContent = 'PDF';
+    elements.filePreviewThumb.appendChild(badge);
+  }
+
+  elements.filePreviewName.textContent = file.name;
+  elements.filePreviewMeta.textContent = `${resolvedMime.toUpperCase()} • ${formatFileSize(file.size)}`;
+  elements.filePreviewCard.classList.remove('is-hidden');
+}
+
+function resetSelectedFile() {
+  revokePreviewUrl();
+  state.selectedFile = null;
+  if (elements.buktiTransfer) {
+    elements.buktiTransfer.value = '';
+  }
+  if (elements.filePreviewThumb) {
+    elements.filePreviewThumb.innerHTML = '';
+  }
+  if (elements.filePreviewName) {
+    elements.filePreviewName.textContent = '';
+  }
+  if (elements.filePreviewMeta) {
+    elements.filePreviewMeta.textContent = '';
+  }
+  if (elements.filePreviewCard) {
+    elements.filePreviewCard.classList.add('is-hidden');
+  }
+}
+
+function revokePreviewUrl() {
+  if (state.previewObjectUrl) {
+    URL.revokeObjectURL(state.previewObjectUrl);
+    state.previewObjectUrl = null;
+  }
+}
+
 function setFieldError(fieldName, message) {
   const group = elements.form.querySelector(`[data-field="${fieldName}"]`);
   const errorEl = document.getElementById(`${fieldName}Error`);
@@ -445,6 +655,7 @@ function clearAllFieldErrors() {
     'hpPendamping',
     'namaOperator',
     'hpOperator',
+    'buktiTransfer',
   ].forEach(clearFieldError);
 }
 
@@ -482,6 +693,13 @@ function validateFormFields() {
       elements.emailDesa,
       'Format email tidak valid. Contoh: pemdes@mamujutengahkab.go.id'
     );
+  }
+
+  if (getSelectedPaymentMethod() === 'transfer') {
+    const fileError = validateFile(state.selectedFile);
+    if (fileError) {
+      markInvalid('buktiTransfer', elements.buktiTransfer, fileError);
+    }
   }
 
   if (firstInvalidElement) {
@@ -727,12 +945,26 @@ async function handleFormSubmit(event) {
 
   const submittedKecamatan = elements.kecamatan.value.trim();
   const submittedDesa = elements.namaDesa.value.trim();
+  const paymentMethod = getSelectedPaymentMethod();
+  const paymentLabel = getPaymentMethodLabel(paymentMethod);
 
   setSubmittingState(true);
 
   try {
     const contractData = getContractData();
+    contractData.metodePembayaran = paymentLabel;
     let contractFile = null;
+    let transferProofFile = null;
+
+    if (paymentMethod === 'transfer' && state.selectedFile) {
+      const proofBase64 = await readFileAsBase64(state.selectedFile);
+      transferProofFile = {
+        name: state.selectedFile.name,
+        mimeType: resolveMimeType(state.selectedFile),
+        size: state.selectedFile.size,
+        base64: proofBase64,
+      };
+    }
 
     if (typeof JSZip !== 'undefined' && window.CONTRACT_TEMPLATE_BASE64) {
       try {
@@ -765,6 +997,8 @@ async function handleFormSubmit(event) {
       hpOperator: elements.hpOperator.value.trim(),
       contractData: contractData,
       contractFile: contractFile,
+      file: transferProofFile,
+      metodePembayaran: paymentLabel,
     };
 
     const result = await submitToWebhook(payload);
@@ -790,7 +1024,7 @@ async function handleFormSubmit(event) {
       hpPendamping: payload.hpPendamping,
       namaOperator: payload.namaOperator,
       hpOperator: payload.hpOperator,
-      fileUrl: '',
+      fileUrl: result.fileUrl || '',
       contractUrl: result.contractUrl || '',
       nomorDesa: contractData.nomorDesa || '',
       nomorPenyedia: result.nomorPenyedia || contractData.nomorPenyedia || '',
@@ -814,6 +1048,8 @@ async function handleFormSubmit(event) {
     } else {
       fetchNextNomorPenyedia();
     }
+    resetSelectedFile();
+    updatePaymentMethodUI();
     clearAllFieldErrors();
 
     const successLinks = [];
@@ -821,6 +1057,12 @@ async function handleFormSubmit(event) {
       successLinks.push({
         url: result.contractUrl,
         label: 'Buka Surat MOU (.docx) di Google Drive',
+      });
+    }
+    if (result.fileUrl) {
+      successLinks.push({
+        url: result.fileUrl,
+        label: 'Buka Bukti Transfer di Google Drive',
       });
     }
 

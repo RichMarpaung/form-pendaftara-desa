@@ -1443,3 +1443,69 @@ body {
   background-color: var(--success-bg);
   border-color: var(--success-border);
 }
+
+/* Pilihan Metode Pembayaran */
+.payment-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.payment-option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.payment-option input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.payment-option-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-muted);
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.payment-option:hover .payment-option-card {
+  border-color: var(--primary);
+}
+
+.payment-option input[type='radio']:focus-visible + .payment-option-card {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.payment-option input[type='radio']:checked + .payment-option-card {
+  border-color: var(--primary);
+  background-color: #ecfdf5;
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.payment-option-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.payment-option-desc {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .payment-options {
+    grid-template-columns: 1fr;
+  }
+}

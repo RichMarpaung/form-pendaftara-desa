@@ -665,6 +665,113 @@
             </div>
           </fieldset>
 
+          <!-- Pilihan Pembayaran (Opsional) -->
+          <fieldset class="form-section" id="paymentSection">
+            <legend class="section-legend">
+              Pilihan Pembayaran
+              <span class="legend-badge">Opsional</span>
+            </legend>
+
+            <div class="form-group" data-field="metodePembayaran">
+              <label class="form-label">Pilih Metode Pembayaran</label>
+              <div class="payment-options" role="radiogroup" aria-label="Pilih Metode Pembayaran">
+                <label class="payment-option">
+                  <input
+                    type="radio"
+                    name="metodePembayaran"
+                    value="spk_saja"
+                    checked
+                  />
+                  <span class="payment-option-card">
+                    <span class="payment-option-title">Hanya Ambil SPK Saja</span>
+                    <span class="payment-option-desc">Simpan MOU/SPK tanpa pembayaran sekarang</span>
+                  </span>
+                </label>
+
+                <label class="payment-option">
+                  <input
+                    type="radio"
+                    name="metodePembayaran"
+                    value="tunai"
+                  />
+                  <span class="payment-option-card">
+                    <span class="payment-option-title">Tunai</span>
+                    <span class="payment-option-desc">Pembayaran dilakukan secara tunai</span>
+                  </span>
+                </label>
+
+                <label class="payment-option">
+                  <input
+                    type="radio"
+                    name="metodePembayaran"
+                    value="transfer"
+                  />
+                  <span class="payment-option-card">
+                    <span class="payment-option-title">Transfer</span>
+                    <span class="payment-option-desc">Wajib melampirkan bukti transfer bank</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group is-hidden" id="transferProofGroup" data-field="buktiTransfer">
+              <label for="buktiTransfer" class="form-label">
+                Unggah Bukti Transfer <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+
+              <div id="dropzone" class="dropzone">
+                <input
+                  type="file"
+                  id="buktiTransfer"
+                  name="buktiTransfer"
+                  class="file-input"
+                  accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                />
+                <div class="dropzone-content">
+                  <div class="dropzone-icon-wrap" aria-hidden="true">
+                    <svg
+                      class="dropzone-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                  </div>
+                  <p class="dropzone-title">
+                    <span class="dropzone-cta">Pilih file</span> atau seret dan lepas di sini
+                  </p>
+                  <p class="dropzone-subtitle">
+                    Format didukung: JPG, JPEG, PNG, PDF &bull; Maksimal 10 MB
+                  </p>
+                </div>
+              </div>
+
+              <div id="filePreviewCard" class="file-preview is-hidden" aria-live="polite">
+                <div class="file-preview-thumb" id="filePreviewThumb"></div>
+                <div class="file-preview-info">
+                  <p class="file-preview-name" id="filePreviewName"></p>
+                  <p class="file-preview-meta" id="filePreviewMeta"></p>
+                </div>
+                <button
+                  type="button"
+                  id="removeFileBtn"
+                  class="btn-remove-file"
+                  aria-label="Hapus file terpilih"
+                >
+                  Hapus
+                </button>
+              </div>
+
+              <p class="field-error" id="buktiTransferError" role="alert"></p>
+            </div>
+          </fieldset>
+
           <div class="form-actions">
             <button type="submit" id="submitBtn" class="btn-submit">
               <span class="btn-spinner" aria-hidden="true"></span>
